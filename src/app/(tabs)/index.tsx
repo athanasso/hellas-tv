@@ -42,9 +42,9 @@ export default function LiveTvScreen() {
       >
         <View style={styles.bannerRow}>
           <View>
-            <Text style={styles.brand}>Hellas Live</Text>
+            <Text style={styles.brand}>Hellas/Cyprus</Text>
             <Text style={styles.subtitle}>
-              {grCount} GR · {cyCount} CY · {liveCount} playable
+              TV & Radio · {grCount} GR · {cyCount} CY · {liveCount} live
             </Text>
           </View>
           <View style={styles.livePill}>

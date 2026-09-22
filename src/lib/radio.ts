@@ -70,7 +70,7 @@ async function fetchCountry(server: string, countrycode: string): Promise<RadioS
     }).toString();
 
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'HellasLive/1.0' },
+    headers: { 'User-Agent': 'HellasCyprus/1.0' },
   });
   if (!res.ok) throw new Error(`Radio API ${res.status}`);
   const data = (await res.json()) as ApiStation[];

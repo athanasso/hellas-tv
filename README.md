@@ -1,22 +1,22 @@
-# Hellas Live
+# Hellas/Cyprus
 
-React Native live-TV app for Greek channels — Hellas Live style UI, powered by the same iptv-org channel/stream logic as [greek-tv](https://github.com/athanasso/greek-tv).
+Live TV & radio for **Greece** and **Cyprus** — Expo/React Native app with channels from [iptv-org](https://github.com/iptv-org/iptv) and stations from [radio-browser.info](https://www.radio-browser.info).
 
 ## Features
 
-- **All Greek channels** from [iptv-org](https://github.com/iptv-org/iptv)
-- **HLS player** via `expo-video` (fullscreen + picture-in-picture)
-- **Search & category filters** on Live TV
-- **Favorites** persisted with AsyncStorage
-- **Logo fallbacks** via Google Favicon API
-- **1-hour local cache** for fast startup after the first fetch
+- **Greek & Cypriot TV** from iptv-org (National / Cyprus filters)
+- **Radio** (GR + CY) via radio-browser.info
+- **Official website embeds** for majors (Mega, ERTFLIX, Open, SKAI, Mad…)
+- **HLS + website fallback** player (`expo-video` + WebView)
+- **Favorites**, search, category chips
+- **Real EPG** when a public guide match exists
+- High-quality logos from iptv-org `logos.json`
 
 ## Stack
 
 - Expo SDK 57 + Expo Router
 - TypeScript
-- React Native
-- `expo-video`, `expo-linear-gradient`, AsyncStorage
+- `expo-video`, `expo-image`, `expo-linear-gradient`, AsyncStorage
 
 ## Run
 
@@ -24,8 +24,6 @@ React Native live-TV app for Greek channels — Hellas Live style UI, powered by
 npm install
 npx expo start
 ```
-
-Then press `a` for Android emulator / Expo Go, or scan the QR code on a device.
 
 ```bash
 npm run android
@@ -38,16 +36,8 @@ npm run typecheck
 ```
 src/
   app/                 # Expo Router screens
-    (tabs)/            # Live TV · Favorites
-    watch/[id].tsx     # Player
   components/
   context/
-  lib/                 # IPTV fetch, website live, logo helpers
+  lib/
   theme/
 ```
-
-## Notes
-
-- Some IPTV streams may be geo-blocked, offline, or require specific headers.
-- Schedule/EPG is not shown until a real guide feed is wired (no placeholder data).
-- After adding native modules beyond Expo Go’s set, use a [development build](https://docs.expo.dev/develop/development-builds/introduction/).

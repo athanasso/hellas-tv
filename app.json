@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Hellas Live",
-    "slug": "hellas-live",
+    "name": "Hellas/Cyprus",
+    "slug": "hellas-cyprus",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "scheme": "hellaslive",
+    "scheme": "hellascyprus",
     "userInterfaceStyle": "dark",
     "experiments": {
       "typedRoutes": true
@@ -23,7 +23,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.hellaslive.app",
+      "bundleIdentifier": "com.athanasso.hellascyprus",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio"
@@ -31,13 +31,14 @@
       }
     },
     "android": {
+      "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#0A3D73",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.hellaslive.app",
+      "package": "com.athanasso.hellascyprus",
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "INTERNET",

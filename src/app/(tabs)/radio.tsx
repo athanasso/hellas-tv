@@ -92,7 +92,7 @@ export default function RadioScreen() {
       >
         <Text style={styles.brand}>Radio</Text>
         <Text style={styles.subtitle}>
-          {stations.length} Greek & Cypriot stations
+          Hellas & Cyprus · {stations.length} stations
         </Text>
       </LinearGradient>
 

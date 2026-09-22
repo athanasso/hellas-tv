@@ -25,7 +25,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Live TV',
+          title: 'TV',
+          headerTitle: 'Hellas/Cyprus',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="tv" size={size} color={color} />
           ),
@@ -35,6 +36,7 @@ export default function TabsLayout() {
         name="radio"
         options={{
           title: 'Radio',
+          headerTitle: 'Radio · Hellas/Cyprus',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="radio" size={size} color={color} />
           ),
@@ -44,6 +46,7 @@ export default function TabsLayout() {
         name="favorites"
         options={{
           title: 'Favorites',
+          headerTitle: 'Favorites',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="heart" size={size} color={color} />
           ),
