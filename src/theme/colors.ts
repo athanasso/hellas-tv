@@ -1,0 +1,18 @@
+export const colors = {
+  background: '#070B14',
+  surface: '#101827',
+  surfaceElevated: '#162033',
+  border: '#243044',
+  text: '#F4F7FB',
+  textMuted: '#8B9BB4',
+  primary: '#1A73E8',
+  primarySoft: 'rgba(26, 115, 232, 0.16)',
+  accent: '#0EA5E9',
+  live: '#EF4444',
+  success: '#22C55E',
+  danger: '#F87171',
+  white: '#FFFFFF',
+  logoBg: '#F8FAFC',
+  greekBlue: '#0D5EAF',
+  greekBlueDark: '#0A3D73',
+};

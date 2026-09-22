@@ -1,0 +1,139 @@
+import { getOfficialPlayback } from '@/lib/officialStreams';
+import { fetchLogoMap } from '@/lib/logos';
+
+export interface Stream {
+  channel: string;
+  url: string;
+  timeshift?: string;
+  http_referrer?: string;
+  user_agent?: string;
+  status?: string;
+}
+
+export interface Channel {
+  id: string;
+  name: string;
+  alt_names: string[];
+  network: string;
+  owners: string[];
+  country: string;
+  subdivision: string;
+  city: string;
+  broadcast_area: string[];
+  languages: string[];
+  categories: string[];
+  is_nsfw: boolean;
+  launched: string;
+  closed: string;
+  replaced_by: string;
+  website: string;
+  logo: string;
+}
+
+export interface GreekChannel extends Channel {
+  /** Primary HLS URL when available */
+  streamUrl: string | null;
+  /** All known stream URLs for this channel */
+  streamUrls: string[];
+  /** Official website embed player (e.g. Mega Vindral / ERTFLIX) */
+  embedUrl: string | null;
+}
+
+/** @deprecated Use GreekChannel */
+export type ActiveGreekChannel = GreekChannel;
+
+const CHANNELS_URL = 'https://iptv-org.github.io/api/channels.json';
+const STREAMS_URL = 'https://iptv-org.github.io/api/streams.json';
+
+const CATALOG_COUNTRIES = new Set(['GR', 'CY']);
+
+/**
+ * Fetches Greek + Cypriot channels from iptv-org and joins available HLS streams,
+ * official embeds, and high-quality logos from logos.json.
+ */
+export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
+  const [channelsRes, streamsRes, logoMap] = await Promise.all([
+    fetch(CHANNELS_URL),
+    fetch(STREAMS_URL),
+    fetchLogoMap().catch(() => new Map<string, string>()),
+  ]);
+
+  if (!channelsRes.ok || !streamsRes.ok) {
+    throw new Error('Failed to fetch IPTV data');
+  }
+
+  const allChannels: Channel[] = await channelsRes.json();
+  const allStreams: Stream[] = await streamsRes.json();
+
+  const catalogChannels = allChannels.filter(
+    (c) => CATALOG_COUNTRIES.has(c.country) && !c.closed,
+  );
+
+  const streamsByChannel = new Map<string, string[]>();
+  for (const stream of allStreams) {
+    if (stream.status === 'error' || stream.status === 'timeout') {
+      continue;
+    }
+    if (!stream.channel || !stream.url) continue;
+    const list = streamsByChannel.get(stream.channel) ?? [];
+    if (!list.includes(stream.url)) {
+      list.push(stream.url);
+    }
+    streamsByChannel.set(stream.channel, list);
+  }
+
+  const channels: GreekChannel[] = catalogChannels.map((channel) => {
+    const urls = streamsByChannel.get(channel.id) ?? [];
+    const official = getOfficialPlayback(channel.id);
+    const embedUrl = official?.kind === 'embed' ? official.url : null;
+    const officialHls = official?.kind === 'hls' ? official.url : null;
+    const streamUrls = officialHls
+      ? [officialHls, ...urls.filter((u) => u !== officialHls)]
+      : urls;
+    const logo = logoMap.get(channel.id) || channel.logo || '';
+
+    return {
+      ...channel,
+      logo,
+      streamUrls,
+      streamUrl: streamUrls[0] ?? null,
+      embedUrl,
+    };
+  });
+
+  return channels.sort((a, b) => {
+    const aLive = hasLiveStream(a) ? 0 : 1;
+    const bLive = hasLiveStream(b) ? 0 : 1;
+    if (aLive !== bLive) return aLive - bLive;
+    if (a.country !== b.country) {
+      return a.country === 'GR' ? -1 : 1;
+    }
+    return a.name.localeCompare(b.name, 'el');
+  });
+}
+
+export function getChannelCategories(channels: GreekChannel[]): string[] {
+  const cats = new Set<string>();
+  for (const channel of channels) {
+    const mainCat = channel.categories?.[0] || 'general';
+    cats.add(mainCat.charAt(0).toUpperCase() + mainCat.slice(1));
+  }
+  return Array.from(cats).sort();
+}
+
+export function getChannelCategory(channel: Channel): string {
+  const mainCat = channel.categories?.[0] || 'general';
+  return mainCat.charAt(0).toUpperCase() + mainCat.slice(1);
+}
+
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length > 1) {
+    return (parts[0][0] + parts[1][0]).substring(0, 2).toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+}
+
+export function hasLiveStream(channel: GreekChannel): boolean {
+  return Boolean(channel.streamUrl || channel.embedUrl);
+}

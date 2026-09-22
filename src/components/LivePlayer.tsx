@@ -1,0 +1,330 @@
+import { useEvent } from 'expo';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { WebView } from 'react-native-webview';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '@/theme/colors';
+
+type Props = {
+  /** Direct HLS / DASH stream */
+  url?: string | null;
+  /** Preferred official embed (e.g. Mega Vindral) */
+  embedUrl?: string | null;
+  /** Always-available website fallback (channel site /live) */
+  websiteFallback?: string | null;
+};
+
+type Mode = 'hls' | 'web';
+
+export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
+  const webUrl = embedUrl || websiteFallback || null;
+  const canHls = Boolean(url);
+  const canWeb = Boolean(webUrl);
+
+  const initialMode: Mode = canHls ? 'hls' : 'web';
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [hlsFailed, setHlsFailed] = useState(false);
+
+  // Reset when channel sources change
+  useEffect(() => {
+    setMode(canHls ? 'hls' : 'web');
+    setHlsFailed(false);
+  }, [url, embedUrl, websiteFallback, canHls]);
+
+  // Auto-fallback to website when HLS dies
+  useEffect(() => {
+    if (hlsFailed && canWeb && mode === 'hls') {
+      setMode('web');
+    }
+  }, [hlsFailed, canWeb, mode]);
+
+  const activeWebUrl = useMemo(() => {
+    if (mode !== 'web') return null;
+    return webUrl;
+  }, [mode, webUrl]);
+
+  if (!canHls && !canWeb) {
+    return (
+      <View style={styles.errorBox}>
+        <Ionicons name="tv-outline" size={40} color={colors.textMuted} />
+        <Text style={styles.errorTitle}>No live stream</Text>
+        <Text style={styles.errorBody}>
+          No public stream or website is available for this channel.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      {mode === 'hls' && url ? (
+        <HlsPlayer url={url} onError={() => setHlsFailed(true)} />
+      ) : activeWebUrl ? (
+        <WebFallbackPlayer url={activeWebUrl} />
+      ) : (
+        <View style={styles.errorBox}>
+          <Ionicons name="alert-circle" size={40} color={colors.danger} />
+          <Text style={styles.errorTitle}>Playback unavailable</Text>
+        </View>
+      )}
+
+      {(canHls || canWeb) && (
+        <View style={styles.modeBar}>
+          {canHls && (
+            <Pressable
+              onPress={() => {
+                setHlsFailed(false);
+                setMode('hls');
+              }}
+              style={[styles.modeBtn, mode === 'hls' && styles.modeBtnActive]}
+            >
+              <Ionicons
+                name="play-circle"
+                size={14}
+                color={mode === 'hls' ? colors.white : colors.textMuted}
+              />
+              <Text
+                style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
+              >
+                Stream
+              </Text>
+            </Pressable>
+          )}
+          {canWeb && (
+            <Pressable
+              onPress={() => setMode('web')}
+              style={[styles.modeBtn, mode === 'web' && styles.modeBtnActive]}
+            >
+              <Ionicons
+                name="globe"
+                size={14}
+                color={mode === 'web' ? colors.white : colors.textMuted}
+              />
+              <Text
+                style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
+              >
+                Website
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function WebFallbackPlayer({ url }: { url: string }) {
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    setFailed(false);
+  }, [url]);
+
+  if (failed) {
+    return (
+      <View style={styles.errorBox}>
+        <Ionicons name="alert-circle" size={40} color={colors.danger} />
+        <Text style={styles.errorTitle}>Website unavailable</Text>
+        <Text style={styles.errorBody}>
+          The channel website could not be loaded inside the player.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.wrapTall}>
+      <WebView
+        source={{ uri: url }}
+        style={styles.video}
+        allowsFullscreenVideo
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        javaScriptEnabled
+        domStorageEnabled
+        sharedCookiesEnabled
+        thirdPartyCookiesEnabled
+        setSupportMultipleWindows={false}
+        startInLoadingState
+        onLoadStart={() => setLoading(true)}
+        onLoadEnd={() => setLoading(false)}
+        onError={() => {
+          setLoading(false);
+          setFailed(true);
+        }}
+        onHttpError={(e) => {
+          if (e.nativeEvent.statusCode >= 400) {
+            setLoading(false);
+            setFailed(true);
+          }
+        }}
+        userAgent="Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
+      />
+      {loading && (
+        <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading website live…</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function HlsPlayer({
+  url,
+  onError,
+}: {
+  url: string;
+  onError: () => void;
+}) {
+  const player = useVideoPlayer(url, (p) => {
+    p.loop = true;
+    p.play();
+  });
+
+  const { status, error } = useEvent(player, 'statusChange', {
+    status: player.status,
+  });
+
+  useEffect(() => {
+    player.replace(url);
+    player.play();
+  }, [url, player]);
+
+  useEffect(() => {
+    if (status === 'error') onError();
+  }, [status, onError]);
+
+  if (status === 'error') {
+    return (
+      <View style={styles.errorBox}>
+        <Ionicons name="alert-circle" size={40} color={colors.danger} />
+        <Text style={styles.errorTitle}>Stream offline</Text>
+        <Text style={styles.errorBody}>
+          {error?.message || 'Switching to website fallback…'}
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <VideoView
+        style={styles.video}
+        player={player}
+        fullscreenOptions={{
+          enable: true,
+          orientation: 'landscape',
+          autoExitOnRotate: true,
+        }}
+        allowsPictureInPicture
+        contentFit="contain"
+        nativeControls
+      />
+      {status === 'loading' && (
+        <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Connecting…</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    gap: 8,
+  },
+  wrap: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: '#000',
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  wrapTall: {
+    width: '100%',
+    height: 360,
+    backgroundColor: '#000',
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  video: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#000',
+  },
+  modeBar: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  modeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modeBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  modeText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  modeTextActive: {
+    color: colors.white,
+  },
+  loadingOverlay: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    gap: 10,
+  },
+  loadingText: {
+    color: colors.textMuted,
+    fontSize: 13,
+  },
+  errorBox: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    gap: 8,
+  },
+  errorTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  errorBody: {
+    color: colors.textMuted,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+});
