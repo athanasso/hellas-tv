@@ -23,7 +23,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.athanasso.hellascyprus",
+      "bundleIdentifier": "com.athanasso.hellascyprustvradio",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio"
@@ -38,7 +38,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.athanasso.hellascyprus",
+      "package": "com.athanasso.hellascyprustvradio",
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "INTERNET",
