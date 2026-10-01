@@ -6,6 +6,7 @@ import { getInitials, hasLiveStream } from '@/lib/api';
 import { logoCandidates } from '@/lib/logos';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { useFavorites } from '@/context/FavoritesContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 
 export function ChannelCard({ channel, compact }: Props) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { t, translateCategory } = useLanguage();
   const fav = isFavorite(channel.id);
   const logo = logoCandidates(channel.logo, channel.website, channel.id);
   const live = hasLiveStream(channel);
@@ -38,7 +40,7 @@ export function ChannelCard({ channel, compact }: Props) {
         <View style={[styles.liveBadge, !live && styles.offlineBadge]}>
           {live && <View style={styles.liveDot} />}
           <Text style={[styles.liveText, !live && styles.offlineText]}>
-            {live ? 'LIVE' : 'OFF'}
+            {live ? t('badge.live') : t('badge.off')}
           </Text>
         </View>
         <Pressable
@@ -67,8 +69,8 @@ export function ChannelCard({ channel, compact }: Props) {
       </Text>
       <Text style={styles.meta} numberOfLines={1}>
         {channel.country === 'CY'
-          ? 'Cyprus'
-          : channel.city || channel.categories?.[0] || 'Greece'}
+          ? t('country.cyprus')
+          : channel.city || (channel.categories?.[0] ? translateCategory(channel.categories[0]) : t('country.greece'))}
       </Text>
     </Pressable>
   );

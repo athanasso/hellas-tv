@@ -14,6 +14,7 @@ import type { ActiveGreekChannel, GreekChannel } from '@/lib/api';
 import { getChannelCategories, getChannelCategory } from '@/lib/api';
 import { isNationalChannel } from '@/lib/nationals';
 import { ChannelCard } from '@/components/ChannelCard';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -31,8 +32,9 @@ export function ChannelGrid({
   refreshing,
   onRefresh,
   initialCategory = 'All',
-  emptyMessage = 'No channels found',
+  emptyMessage,
 }: Props) {
+  const { t, translateCategory } = useLanguage();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(initialCategory);
 
@@ -65,7 +67,7 @@ export function ChannelGrid({
         <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search channels…"
+          placeholder={t('tv.search')}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
@@ -90,7 +92,7 @@ export function ChannelGrid({
                 style={[styles.chip, active && styles.chipActive]}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {item}
+                  {translateCategory(item)}
                 </Text>
               </Pressable>
             );
@@ -117,7 +119,7 @@ export function ChannelGrid({
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="tv-outline" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>{emptyMessage}</Text>
+            <Text style={styles.emptyTitle}>{emptyMessage || t('tv.empty')}</Text>
             {(query || category !== 'All') && (
               <Pressable
                 onPress={() => {
@@ -126,7 +128,7 @@ export function ChannelGrid({
                 }}
                 style={styles.clearBtn}
               >
-                <Text style={styles.clearText}>Clear filters</Text>
+                <Text style={styles.clearText}>{t('common.clearFilters')}</Text>
               </Pressable>
             )}
           </View>

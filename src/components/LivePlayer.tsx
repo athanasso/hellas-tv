@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
 type Mode = 'hls' | 'web';
 
 export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
+  const { t } = useLanguage();
   const webUrl = embedUrl || websiteFallback || null;
   const canHls = Boolean(url);
   const canWeb = Boolean(webUrl);
@@ -54,10 +56,8 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
     return (
       <View style={styles.errorBox}>
         <Ionicons name="tv-outline" size={40} color={colors.textMuted} />
-        <Text style={styles.errorTitle}>No live stream</Text>
-        <Text style={styles.errorBody}>
-          No public stream or website is available for this channel.
-        </Text>
+        <Text style={styles.errorTitle}>{t('player.noLiveStream')}</Text>
+        <Text style={styles.errorBody}>{t('player.noStreamBody')}</Text>
       </View>
     );
   }
@@ -71,7 +71,7 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
       ) : (
         <View style={styles.errorBox}>
           <Ionicons name="alert-circle" size={40} color={colors.danger} />
-          <Text style={styles.errorTitle}>Playback unavailable</Text>
+          <Text style={styles.errorTitle}>{t('player.unavailable')}</Text>
         </View>
       )}
 
@@ -93,7 +93,7 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
               <Text
                 style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
               >
-                Stream
+                {t('player.modeStream')}
               </Text>
             </Pressable>
           )}
@@ -110,7 +110,7 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
               <Text
                 style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
               >
-                Website
+                {t('player.modeWeb')}
               </Text>
             </Pressable>
           )}
@@ -174,6 +174,7 @@ true;
 `;
 
 function WebFallbackPlayer({ url }: { url: string }) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -191,10 +192,8 @@ function WebFallbackPlayer({ url }: { url: string }) {
     return (
       <View style={styles.errorBox}>
         <Ionicons name="alert-circle" size={40} color={colors.danger} />
-        <Text style={styles.errorTitle}>Website unavailable</Text>
-        <Text style={styles.errorBody}>
-          The channel website could not be loaded inside the player.
-        </Text>
+        <Text style={styles.errorTitle}>{t('player.webUnavailable')}</Text>
+        <Text style={styles.errorBody}>{t('player.webUnavailableBody')}</Text>
       </View>
     );
   }
@@ -252,7 +251,7 @@ function WebFallbackPlayer({ url }: { url: string }) {
           style={[StyleSheet.absoluteFill, styles.loadingOverlay]}
         >
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading website live…</Text>
+          <Text style={styles.loadingText}>{t('player.loadingWeb')}</Text>
         </View>
       )}
     </View>
@@ -266,6 +265,7 @@ function HlsPlayer({
   url: string;
   onError: () => void;
 }) {
+  const { t } = useLanguage();
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.play();
@@ -302,9 +302,9 @@ function HlsPlayer({
     return (
       <View style={styles.errorBox}>
         <Ionicons name="alert-circle" size={40} color={colors.danger} />
-        <Text style={styles.errorTitle}>Stream offline</Text>
+        <Text style={styles.errorTitle}>{t('player.streamOffline')}</Text>
         <Text style={styles.errorBody}>
-          {error?.message || 'Switching to website fallback…'}
+          {error?.message || t('player.webFallback')}
         </Text>
       </View>
     );
@@ -330,7 +330,7 @@ function HlsPlayer({
           style={[StyleSheet.absoluteFill, styles.loadingOverlay]}
         >
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Connecting…</Text>
+          <Text style={styles.loadingText}>{t('player.connecting')}</Text>
         </View>
       )}
     </View>

@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useChannels } from '@/context/ChannelsContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { ChannelGrid } from '@/components/ChannelGrid';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { hasLiveStream } from '@/lib/api';
@@ -11,6 +12,7 @@ import { colors } from '@/theme/colors';
 export default function LiveTvScreen() {
   const { category } = useLocalSearchParams<{ category?: string }>();
   const { channels, loading, refreshing, error, refresh } = useChannels();
+  const { t } = useLanguage();
   const initialCategory =
     typeof category === 'string' && category.length > 0 ? category : 'All';
   const liveCount = channels.filter(hasLiveStream).length;
@@ -18,17 +20,17 @@ export default function LiveTvScreen() {
   const cyCount = channels.filter((c) => c.country === 'CY').length;
 
   if (loading && channels.length === 0) {
-    return <LoadingScreen />;
+    return <LoadingScreen label={t('tv.loading')} />;
   }
 
   if (error && channels.length === 0) {
     return (
       <View style={styles.errorRoot}>
         <Ionicons name="cloud-offline" size={48} color={colors.danger} />
-        <Text style={styles.errorTitle}>Couldn’t load channels</Text>
+        <Text style={styles.errorTitle}>{t('tv.error')}</Text>
         <Text style={styles.errorBody}>{error}</Text>
         <Pressable style={styles.retry} onPress={() => refresh()}>
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t('tv.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -42,14 +44,14 @@ export default function LiveTvScreen() {
       >
         <View style={styles.bannerRow}>
           <View>
-            <Text style={styles.brand}>Hellas & Cyprus</Text>
+            <Text style={styles.brand}>{t('tv.brand')}</Text>
             <Text style={styles.subtitle}>
-              {grCount} GR · {cyCount} CY · {liveCount} live
+              {t('tv.subtitle', { gr: grCount, cy: cyCount, live: liveCount })}
             </Text>
           </View>
           <View style={styles.livePill}>
             <View style={styles.liveDot} />
-            <Text style={styles.livePillText}>ON AIR</Text>
+            <Text style={styles.livePillText}>{t('tv.onAir')}</Text>
           </View>
         </View>
       </LinearGradient>

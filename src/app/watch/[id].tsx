@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useChannels } from '@/context/ChannelsContext';
 import { useFavorites } from '@/context/FavoritesContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { LivePlayer } from '@/components/LivePlayer';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { ChannelSchedule } from '@/components/ChannelSchedule';
@@ -27,6 +28,7 @@ export default function WatchScreen() {
   const channelId = decodeURIComponent(id || '');
   const { getChannelById, loading } = useChannels();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { t, translateCategory } = useLanguage();
   const channel = getChannelById(channelId);
   const fav = channel ? isFavorite(channel.id) : false;
 
@@ -56,17 +58,15 @@ export default function WatchScreen() {
   }, [channel]);
 
   if (loading && !channel) {
-    return <LoadingScreen label="Opening stream…" />;
+    return <LoadingScreen label={t('watch.openingStream')} />;
   }
 
   if (!channel) {
     return (
       <View style={styles.missing}>
         <Ionicons name="alert-circle" size={42} color={colors.danger} />
-        <Text style={styles.missingTitle}>Channel not found</Text>
-        <Text style={styles.missingBody}>
-          This channel may have been removed from the live list.
-        </Text>
+        <Text style={styles.missingTitle}>{t('watch.notFoundTitle')}</Text>
+        <Text style={styles.missingBody}>{t('watch.notFoundBody')}</Text>
       </View>
     );
   }
@@ -110,7 +110,7 @@ export default function WatchScreen() {
           <View style={styles.resolving}>
             <ActivityIndicator color={colors.primary} />
             <Text style={styles.resolvingText}>
-              Checking official website live page…
+              {t('watch.checkingWebsite')}
             </Text>
           </View>
         ) : (
@@ -136,11 +136,13 @@ export default function WatchScreen() {
                 <View style={[styles.liveBadge, !live && styles.offlineBadge]}>
                   {live && <View style={styles.liveDot} />}
                   <Text style={[styles.liveText, !live && styles.offlineText]}>
-                    {live ? 'LIVE' : 'NO STREAM'}
+                    {live ? t('badge.live') : t('badge.noStream')}
                   </Text>
                 </View>
                 <View style={styles.chip}>
-                  <Text style={styles.chipText}>{getChannelCategory(channel)}</Text>
+                  <Text style={styles.chipText}>
+                    {translateCategory(getChannelCategory(channel))}
+                  </Text>
                 </View>
                 {!!channel.city && (
                   <View style={[styles.chip, styles.chipMuted]}>
@@ -149,7 +151,7 @@ export default function WatchScreen() {
                 )}
                 <View style={[styles.chip, styles.chipMuted]}>
                   <Text style={styles.chipMutedText}>
-                    {channel.country === 'CY' ? 'Cyprus' : 'Greece'}
+                    {channel.country === 'CY' ? t('country.cyprus') : t('country.greece')}
                   </Text>
                 </View>
               </View>
@@ -158,23 +160,23 @@ export default function WatchScreen() {
 
           <View style={styles.metaBlock}>
             {!!channel.network && (
-              <MetaRow label="Network" value={channel.network} />
+              <MetaRow label={t('watch.network')} value={channel.network} />
             )}
             {!!channel.website && (
               <Pressable onPress={() => Linking.openURL(channel.website)}>
-                <MetaRow label="Website" value={safeHost(channel.website)} link />
+                <MetaRow label={t('watch.websiteLabel')} value={safeHost(channel.website)} link />
               </Pressable>
             )}
             <MetaRow
-              label="Status"
+              label={t('watch.status')}
               value={
                 embedUrl
-                  ? 'Official website player'
+                  ? t('watch.statusOfficial')
                   : playbackUrl
-                    ? 'Broadcasting · website fallback ready'
+                    ? t('watch.statusBroadcasting')
                     : websiteFallback
-                      ? 'Website live fallback'
-                      : 'Listed · stream unavailable'
+                      ? t('watch.statusWebFallback')
+                      : t('watch.statusUnavailable')
               }
             />
           </View>

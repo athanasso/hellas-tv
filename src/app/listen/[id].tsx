@@ -14,9 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { getInitials } from '@/lib/api';
 import { radioIconCandidates } from '@/lib/logos';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 export default function ListenScreen() {
+  const { t } = useLanguage();
   const params = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -30,7 +32,13 @@ export default function ListenScreen() {
   const url = typeof params.url === 'string' ? params.url : '';
   const favicon = typeof params.favicon === 'string' ? params.favicon : '';
   const homepage = typeof params.homepage === 'string' ? params.homepage : '';
-  const country = typeof params.country === 'string' ? params.country : '';
+  const countryParam = typeof params.country === 'string' ? params.country : '';
+  const country =
+    countryParam === 'CY'
+      ? t('country.cyprus')
+      : countryParam === 'GR'
+        ? t('country.greece')
+        : countryParam;
   const icons = radioIconCandidates(favicon, homepage);
 
   const [playing, setPlaying] = useState(true);
@@ -99,15 +107,15 @@ export default function ListenScreen() {
 
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.meta}>
-            {[country, 'LIVE RADIO'].filter(Boolean).join(' · ')}
+            {[country, t('radio.liveBadge')].filter(Boolean).join(' · ')}
           </Text>
 
           {!url ? (
-            <Text style={styles.error}>No stream URL for this station.</Text>
+            <Text style={styles.error}>{t('radio.noStream')}</Text>
           ) : status === 'error' || loadTimedOut ? (
             <View style={{ alignItems: 'center', gap: 12 }}>
               <Text style={styles.error}>
-                {error?.message || 'Could not connect to this station.'}
+                {error?.message || t('radio.connectError')}
               </Text>
               <Pressable
                 onPress={() => {
@@ -119,7 +127,7 @@ export default function ListenScreen() {
                 style={[styles.playBtn, styles.playBtnActive]}
               >
                 <Ionicons name="reload" size={20} color={colors.white} />
-                <Text style={styles.playText}>Retry</Text>
+                <Text style={styles.playText}>{t('radio.retry')}</Text>
               </Pressable>
             </View>
           ) : status === 'loading' ? (
@@ -134,7 +142,9 @@ export default function ListenScreen() {
                 size={28}
                 color={colors.white}
               />
-              <Text style={styles.playText}>{playing ? 'Pause' : 'Play'}</Text>
+              <Text style={styles.playText}>
+                {playing ? t('radio.pause') : t('radio.play')}
+              </Text>
             </Pressable>
           )}
 
@@ -144,7 +154,7 @@ export default function ListenScreen() {
               style={styles.linkBtn}
             >
               <Ionicons name="globe-outline" size={16} color={colors.primary} />
-              <Text style={styles.linkText}>Station website</Text>
+              <Text style={styles.linkText}>{t('radio.visitSite')}</Text>
             </Pressable>
           )}
         </View>

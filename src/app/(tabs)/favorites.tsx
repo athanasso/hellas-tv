@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useChannels } from '@/context/ChannelsContext';
 import { useFavorites } from '@/context/FavoritesContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { ChannelGrid } from '@/components/ChannelGrid';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { colors } from '@/theme/colors';
@@ -9,9 +10,10 @@ import { colors } from '@/theme/colors';
 export default function FavoritesScreen() {
   const { channels, loading } = useChannels();
   const { favoriteIds, ready } = useFavorites();
+  const { t } = useLanguage();
 
   if (loading || !ready) {
-    return <LoadingScreen label="Loading favorites…" />;
+    return <LoadingScreen label={t('fav.loading')} />;
   }
 
   const favorites = channels.filter((c) => favoriteIds.includes(c.id));
@@ -20,10 +22,8 @@ export default function FavoritesScreen() {
     return (
       <View style={styles.empty}>
         <Ionicons name="heart-outline" size={48} color={colors.textMuted} />
-        <Text style={styles.title}>No favorites yet</Text>
-        <Text style={styles.body}>
-          Tap the heart on any channel to add it here for quick access.
-        </Text>
+        <Text style={styles.title}>{t('fav.emptyTitle')}</Text>
+        <Text style={styles.body}>{t('fav.emptyBody')}</Text>
       </View>
     );
   }
@@ -32,7 +32,7 @@ export default function FavoritesScreen() {
     <View style={styles.root}>
       <ChannelGrid
         channels={favorites}
-        emptyMessage="No matching favorites"
+        emptyMessage={t('fav.emptyFilter')}
       />
     </View>
   );

@@ -5,6 +5,7 @@ import {
   formatEpgTime,
   type EpgProgramme,
 } from '@/lib/epg';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 
 /** Shows real EPG rows only. Renders nothing when no guide data exists. */
 export function ChannelSchedule({ channelId, channelName }: Props) {
+  const { t } = useLanguage();
   const [items, setItems] = useState<EpgProgramme[] | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,11 +50,11 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
     return (
       <View style={styles.box}>
         <View style={styles.header}>
-          <Text style={styles.title}>Schedule</Text>
+          <Text style={styles.title}>{t('epg.title')}</Text>
         </View>
         <View style={styles.loadingRow}>
           <ActivityIndicator color={colors.primary} size="small" />
-          <Text style={styles.muted}>Loading guide…</Text>
+          <Text style={styles.muted}>{t('epg.loading')}</Text>
         </View>
       </View>
     );
@@ -67,8 +69,8 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
   return (
     <View style={styles.box}>
       <View style={styles.header}>
-        <Text style={styles.title}>Schedule</Text>
-        <Text style={styles.muted}>Today</Text>
+        <Text style={styles.title}>{t('epg.title')}</Text>
+        <Text style={styles.muted}>{t('epg.today')}</Text>
       </View>
       <ScrollView
         style={styles.scroll}

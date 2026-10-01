@@ -20,10 +20,12 @@ import {
 import { radioIconCandidates } from '@/lib/logos';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 import { getInitials } from '@/lib/api';
 
 export default function RadioScreen() {
+  const { t } = useLanguage();
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -52,6 +54,13 @@ export default function RadioScreen() {
 
   const tags = useMemo(() => ['All', 'Greece', 'Cyprus', ...getRadioTags(stations)], [stations]);
 
+  const getTagLabel = (item: string) => {
+    if (item === 'All') return t('cat.all');
+    if (item === 'Greece') return t('country.greece');
+    if (item === 'Cyprus') return t('country.cyprus');
+    return item;
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return stations.filter((s) => {
@@ -68,17 +77,17 @@ export default function RadioScreen() {
   }, [stations, query, tag]);
 
   if (loading && stations.length === 0) {
-    return <LoadingScreen label="Loading radio…" />;
+    return <LoadingScreen label={t('radio.opening')} />;
   }
 
   if (error && stations.length === 0) {
     return (
       <View style={styles.errorRoot}>
         <Ionicons name="radio-outline" size={48} color={colors.danger} />
-        <Text style={styles.errorTitle}>Couldn’t load radio</Text>
+        <Text style={styles.errorTitle}>{t('radio.error')}</Text>
         <Text style={styles.errorBody}>{error}</Text>
         <Pressable style={styles.retry} onPress={() => load(true)}>
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t('tv.retry')}</Text>
         </Pressable>
       </View>
     );
@@ -90,9 +99,9 @@ export default function RadioScreen() {
         colors={[colors.greekBlueDark, colors.background]}
         style={styles.banner}
       >
-        <Text style={styles.brand}>Radio</Text>
+        <Text style={styles.brand}>{t('radio.brand')}</Text>
         <Text style={styles.subtitle}>
-          Hellas & Cyprus · {stations.length} stations
+          {t('radio.subtitle', { count: stations.length })}
         </Text>
       </LinearGradient>
 
@@ -100,7 +109,7 @@ export default function RadioScreen() {
         <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search stations…"
+          placeholder={t('radio.search')}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
@@ -125,7 +134,7 @@ export default function RadioScreen() {
                 style={[styles.chip, active && styles.chipActive]}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {item}
+                  {getTagLabel(item)}
                 </Text>
               </Pressable>
             );
@@ -148,7 +157,7 @@ export default function RadioScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="radio-outline" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>No stations found</Text>
+            <Text style={styles.emptyTitle}>{t('radio.emptyTitle')}</Text>
           </View>
         }
         renderItem={({ item }) => (

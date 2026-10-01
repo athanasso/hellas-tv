@@ -1,41 +1,55 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { ChannelsProvider } from '@/context/ChannelsContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { colors } from '@/theme/colors';
 
 export default function RootLayout() {
   return (
-    <ChannelsProvider>
-      <FavoritesProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerTitleStyle: { fontWeight: '700' },
-            contentStyle: { backgroundColor: colors.background },
+    <LanguageProvider>
+      <ChannelsProvider>
+        <FavoritesProvider>
+          <RootNavigator />
+        </FavoritesProvider>
+      </ChannelsProvider>
+    </LanguageProvider>
+  );
+}
+
+function RootNavigator() {
+  const { t } = useLanguage();
+
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          contentStyle: { backgroundColor: colors.background },
+          headerBackTitle: t('nav.back'),
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="watch/[id]"
+          options={{
+            title: t('badge.live'),
+            presentation: 'card',
+            headerBackTitle: t('nav.back'),
           }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="watch/[id]"
-            options={{
-              title: 'Live',
-              presentation: 'card',
-              headerBackTitle: 'Back',
-            }}
-          />
-          <Stack.Screen
-            name="listen/[id]"
-            options={{
-              title: 'Radio',
-              presentation: 'card',
-              headerBackTitle: 'Back',
-            }}
-          />
-        </Stack>
-      </FavoritesProvider>
-    </ChannelsProvider>
+        />
+        <Stack.Screen
+          name="listen/[id]"
+          options={{
+            title: t('tab.radio'),
+            presentation: 'card',
+            headerBackTitle: t('nav.back'),
+          }}
+        />
+      </Stack>
+    </>
   );
 }
