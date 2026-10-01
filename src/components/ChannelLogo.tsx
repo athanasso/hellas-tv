@@ -24,14 +24,6 @@ export function ChannelLogo({ src, fallbackText, size = 72 }: Props) {
 
   const current = candidates[index];
 
-  if (!current) {
-    return (
-      <View style={[styles.fallback, { width: size, height: size, borderRadius: size * 0.18 }]}>
-        <Text style={[styles.fallbackText, { fontSize: size * 0.32 }]}>{fallbackText}</Text>
-      </View>
-    );
-  }
-
   const source = useMemo(() => {
     if (!current) return undefined;
     const headers: Record<string, string> = {
@@ -43,6 +35,14 @@ export function ChannelLogo({ src, fallbackText, size = 72 }: Props) {
     }
     return { uri: current, headers };
   }, [current]);
+
+  if (!current) {
+    return (
+      <View style={[styles.fallback, { width: size, height: size, borderRadius: size * 0.18 }]}>
+        <Text style={[styles.fallbackText, { fontSize: size * 0.32 }]}>{fallbackText}</Text>
+      </View>
+    );
+  }
 
   return (
     <Image
