@@ -32,9 +32,21 @@ export function ChannelLogo({ src, fallbackText, size = 72 }: Props) {
     );
   }
 
+  const source = useMemo(() => {
+    if (!current) return undefined;
+    const headers: Record<string, string> = {
+      'User-Agent':
+        'Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+    };
+    if (current.includes('imgur.com')) {
+      headers.Referer = 'https://imgur.com/';
+    }
+    return { uri: current, headers };
+  }, [current]);
+
   return (
     <Image
-      source={{ uri: current }}
+      source={source}
       style={{ width: size, height: size, borderRadius: size * 0.12 }}
       contentFit="contain"
       cachePolicy="memory-disk"

@@ -20,6 +20,7 @@ type CacheEntry = {
 };
 
 let memoryCache: CacheEntry | null = null;
+let inFlightFetch: Promise<string | null> | null = null;
 
 function parseXmltvDate(raw: string): Date | null {
   // 20260322180000 +0200  or  20260322180000
@@ -55,20 +56,29 @@ async function loadXml(): Promise<string | null> {
     return memoryCache.xml;
   }
 
-  try {
-    const res = await fetch(EPG_URL, {
-      headers: { Accept: 'application/xml,text/xml,*/*' },
-    });
-    if (!res.ok) return null;
-    const xml = await res.text();
-    if (!xml || xml.length < 500 || !xml.includes('<programme')) return null;
-    // Cap memory — keep first ~4MB which covers most of a day for GR
-    const capped = xml.length > 4_000_000 ? xml.slice(0, 4_000_000) : xml;
-    memoryCache = { fetchedAt: Date.now(), xml: capped };
-    return capped;
-  } catch {
-    return null;
+  if (inFlightFetch) {
+    return inFlightFetch;
   }
+
+  inFlightFetch = (async () => {
+    try {
+      const res = await fetch(EPG_URL, {
+        headers: { Accept: 'application/xml,text/xml,*/*' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!res.ok) return null;
+      const xml = await res.text();
+      if (!xml || xml.length < 500 || !xml.includes('<programme')) return null;
+      memoryCache = { fetchedAt: Date.now(), xml };
+      return xml;
+    } catch {
+      return null;
+    } finally {
+      inFlightFetch = null;
+    }
+  })();
+
+  return inFlightFetch;
 }
 
 function candidateIds(channelId: string, channelName?: string): string[] {
@@ -92,7 +102,7 @@ function candidateIds(channelId: string, channelName?: string): string[] {
 export async function fetchChannelSchedule(
   channelId: string,
   channelName?: string,
-  limit = 12,
+  limit = 30,
 ): Promise<EpgProgramme[]> {
   const xml = await loadXml();
   if (!xml) return [];
@@ -101,30 +111,21 @@ export async function fetchChannelSchedule(
   const now = Date.now();
   const programmes: EpgProgramme[] = [];
 
-  const programmeRe =
-    /<programme\s+([^>]+)>([\s\S]*?)<\/programme>/gi;
+  const idPatterns = ids
+    .map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  const programmeRe = new RegExp(
+    `<programme\\s+[^>]*channel="([^"]*(?:${idPatterns})[^"]*)"[^>]*>([\\s\\S]*?)<\\/programme>`,
+    'gi',
+  );
   let match: RegExpExecArray | null;
 
   while ((match = programmeRe.exec(xml)) !== null) {
-    const attrs = match[1];
+    const chNorm = match[1].trim();
     const body = match[2];
-    const ch = attrs.match(/channel="([^"]+)"/i)?.[1];
-    if (!ch) continue;
 
-    const chNorm = ch.trim();
-    if (
-      !ids.some(
-        (id) =>
-          id === chNorm ||
-          id.toLowerCase() === chNorm.toLowerCase() ||
-          chNorm.toLowerCase().includes(id.toLowerCase()),
-      )
-    ) {
-      continue;
-    }
-
-    const startRaw = attrs.match(/start="([^"]+)"/i)?.[1];
-    const stopRaw = attrs.match(/stop="([^"]+)"/i)?.[1];
+    const startRaw = match[0].match(/start="([^"]+)"/i)?.[1];
+    const stopRaw = match[0].match(/stop="([^"]+)"/i)?.[1];
     if (!startRaw || !stopRaw) continue;
 
     const start = parseXmltvDate(startRaw);

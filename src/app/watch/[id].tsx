@@ -38,8 +38,8 @@ export default function WatchScreen() {
     setResolved(null);
 
     if (!channel) return;
-    // Prefer curated embed / existing HLS; still try to discover better sources
-    if (channel.embedUrl) return;
+    // If channel already has an active stream or embed, use it immediately without background scraping
+    if (channel.streamUrl || channel.embedUrl || !channel.website) return;
 
     setResolving(true);
     resolveWebsiteLive(channel)
@@ -71,7 +71,7 @@ export default function WatchScreen() {
     );
   }
 
-  const logo = logoCandidates(channel.logo, channel.website);
+  const logo = logoCandidates(channel.logo, channel.website, channel.id);
   const playbackUrl =
     channel.streamUrl ||
     (resolved?.kind === 'hls' ? resolved.url : null);

@@ -117,6 +117,7 @@ async function fetchText(url: string): Promise<{ url: string; html: string } | n
         Accept: 'text/html,application/xhtml+xml',
       },
       redirect: 'follow',
+      signal: AbortSignal.timeout(3500),
     });
     if (!res.ok) return null;
     const html = await res.text();
@@ -141,10 +142,9 @@ export async function resolveWebsiteLive(
   const origin = originOf(channel.website || '');
   if (!origin) return null;
 
-  const candidates = [
-    ...LIVE_PATHS.map((p) => origin + p),
-    channel.website,
-  ].filter(Boolean) as string[];
+  const candidates = Array.from(
+    new Set([`${origin}/live`, `${origin}/live-tv`, channel.website].filter(Boolean) as string[]),
+  );
 
   for (const candidate of candidates) {
     const page = await fetchText(candidate);

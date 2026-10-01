@@ -37,6 +37,7 @@ export function buildLogoMap(logos: LogoRecord[]): Map<string, string> {
 
   for (const logo of logos) {
     if (!logo.channel || !logo.url) continue;
+    if (!logo.channel.endsWith('.gr') && !logo.channel.endsWith('.cy')) continue;
     const score = scoreLogo(logo);
     const prev = best.get(logo.channel);
     if (!prev || score > prev.score) {
@@ -52,7 +53,7 @@ export function buildLogoMap(logos: LogoRecord[]): Map<string, string> {
 }
 
 export async function fetchLogoMap(): Promise<Map<string, string>> {
-  const res = await fetch(LOGOS_URL);
+  const res = await fetch(LOGOS_URL, { signal: AbortSignal.timeout(6000) });
   if (!res.ok) return new Map();
   const data = (await res.json()) as LogoRecord[];
   return buildLogoMap(data);
@@ -89,20 +90,137 @@ export function getDuckDuckGoIcon(website: string): string {
 export function resolveLogoUrl(logo: string | null | undefined, website?: string | null): string {
   if (logo) return logo;
   if (!website) return '';
-  return getDuckDuckGoIcon(website) || getFallbackLogo(website, 128);
+  return getFallbackLogo(website, 128) || getDuckDuckGoIcon(website);
 }
+
+/** High-resolution verified logos for Greek & Cypriot broadcasters */
+export const CURATED_LOGOS: Record<string, string[]> = {
+  'ANT1.gr': [
+    'https://www.antenna.gr/images/Logo_ANT1_black.png',
+    'https://www.antenna.gr/images/logo.svg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/ANT1_logo.svg/330px-ANT1_logo.svg.png',
+  ],
+  'ANT1Cyprus.cy': [
+    'https://www.antenna.gr/images/Logo_ANT1_black.png',
+    'https://i.imgur.com/2KAObBt.png',
+  ],
+  'MegaChannel.gr': [
+    'https://www.megatv.com/wp-content/themes/megatv/common/imgs/favicon/apple-icon-180x180.png',
+    'https://www.megatv.com/wp-content/themes/megatv/common/imgs/favicon/android-icon-192x192.png',
+    'https://www.megatv.com/wp-content/themes/megatv/common/imgs/favicon/apple-icon-152x152.png',
+  ],
+  'AlphaTV.gr': [
+    'https://i.imgur.com/6twzd38.png',
+    'https://www.alphatv.gr/favicon.ico',
+  ],
+  'SkaiTV.gr': [
+    'https://i.imgur.com/mrKRFnf.png',
+  ],
+  'StarChannel.gr': [
+    'https://i.imgur.com/6NUpxhr.png',
+  ],
+  'OpenTV.gr': [
+    'https://opentv-static.siliconweb.com/images/open_192x192.png',
+    'https://s.tvopen.gr/images/OpenLogo.svg',
+    'https://www.tvopen.gr/favicon.ico',
+  ],
+  'ERT1.gr': [
+    'https://i.imgur.com/UKbCtC1.png',
+  ],
+  'ERT2.gr': [
+    'https://i.imgur.com/nMHKG3A.png',
+  ],
+  'ERT3.gr': [
+    'https://i.imgur.com/f2l9bDR.png',
+  ],
+  'ERTNews.gr': [
+    'https://www.ert.gr/wp-content/uploads/2025/09/ert-news-white-bg-menu-optimized.svg',
+    'https://i.imgur.com/HXbsPfB.png',
+  ],
+  'KontraChannel.gr': [
+    'https://kontrachannel.gr/images/kontrachannel24.png',
+  ],
+  'HellenicParliamentTV.gr': [
+    'https://i.imgur.com/o2cvqv3.png',
+  ],
+  'Action24.gr': [
+    'https://www.action24.gr/wp-content/uploads/2023/01/cropped-action24-favicon-192x192.png',
+    'https://www.action24.gr/wp-content/uploads/2023/01/action24-logo.svg',
+  ],
+  'OneChannel.gr': [
+    'https://onechannel.gr/wp-content/uploads/2023/05/onechannel_logo.png',
+    'https://onechannel.gr/wp-content/uploads/2023/07/cropped-favicon-32x32-1-192x192.png',
+  ],
+  'OneChannelCyprus.cy': [
+    'https://onechannel.gr/wp-content/uploads/2023/05/onechannel_logo.png',
+  ],
+  'NaftemporikiTV.gr': [
+    'https://i.imgur.com/9OFdMud.png',
+  ],
+  'MakedoniaTV.gr': [
+    'https://i.imgur.com/DTfwJGM.png',
+  ],
+  'ERTSports.gr': [
+    'https://i.imgur.com/EsczO2H.png',
+  ],
+  'ERTSports1.gr': [
+    'https://i.imgur.com/EsczO2H.png',
+  ],
+  'ERTSports2.gr': [
+    'https://i.imgur.com/b2SNQPi.png',
+  ],
+  'ERTWorld.gr': [
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/ChannelLogo-ERTWORLD1.png/960px-ChannelLogo-ERTWORLD1.png',
+    'https://i.imgur.com/UKbCtC1.png',
+  ],
+  'MadViral.gr': [
+    'https://i.imgur.com/W3sGgWd.png',
+  ],
+  'PellaTV.gr': [
+    'https://i.imgur.com/JnDXKZo.png',
+  ],
+  'CablenetCinema.cy': [
+    'https://cablenet.com.cy/wp-content/uploads/2023/03/favicon.png',
+  ],
+  'AlphaTVCyprus.cy': [
+    'https://i.imgur.com/No45vwk.png',
+    'https://i.imgur.com/6twzd38.png',
+  ],
+  'SyrosTV1.gr': [
+    'https://syrostv1.gr/wp-content/uploads/2021/12/site_logo-1.png',
+    'https://syrostv1.gr/wp-content/uploads/2023/04/favicon.png',
+  ],
+  'NetmaxTV.gr': [
+    'https://netmaxtv.com/wp-content/uploads/2025/10/NETMAX-4.png',
+  ],
+  'AeolosTV.gr': [
+    'https://cdn.aeolos.tv/2021/09/logo300.png',
+  ],
+  'AstraTV.gr': [
+    'https://www.astratv.gr/wp-content/uploads/2024/10/cropped-ASTRATV_LOGO3-scaled-1-192x192.jpg',
+    'https://www.astratv.gr/wp-content/uploads/2023/11/mainlogo.png',
+  ],
+  'ExtraProNews.gr': [
+    'https://www.extra3.tv/wp-content/uploads/2017/06/extra-152x152-b.png',
+    'https://www.extra3.tv/wp-content/uploads/2017/02/extra_logo.png',
+  ],
+};
 
 /** Ordered fallbacks for Image components that can retry on error. */
 export function logoCandidates(
   logo: string | null | undefined,
   website?: string | null,
+  channelId?: string | null,
 ): string[] {
   const list: string[] = [];
+  if (channelId && CURATED_LOGOS[channelId]) {
+    list.push(...CURATED_LOGOS[channelId]);
+  }
   if (logo) list.push(logo);
-  const ddg = website ? getDuckDuckGoIcon(website) : '';
   const g = website ? getFallbackLogo(website, 128) : '';
-  if (ddg) list.push(ddg);
+  const ddg = website ? getDuckDuckGoIcon(website) : '';
   if (g) list.push(g);
+  if (ddg) list.push(ddg);
   return Array.from(new Set(list.filter(Boolean)));
 }
 
@@ -116,10 +234,10 @@ export function resolveRadioIcon(
     candidates.push(favicon);
   }
   if (homepage) {
-    const ddg = getDuckDuckGoIcon(homepage);
     const g = getFallbackLogo(homepage, 128);
-    if (ddg) candidates.push(ddg);
+    const ddg = getDuckDuckGoIcon(homepage);
     if (g) candidates.push(g);
+    if (ddg) candidates.push(ddg);
   }
   return candidates[0] || '';
 }
@@ -133,10 +251,10 @@ export function radioIconCandidates(
     list.push(favicon);
   }
   if (homepage) {
-    const ddg = getDuckDuckGoIcon(homepage);
     const g = getFallbackLogo(homepage, 128);
-    if (ddg) list.push(ddg);
+    const ddg = getDuckDuckGoIcon(homepage);
     if (g) list.push(g);
+    if (ddg) list.push(ddg);
   }
   return Array.from(new Set(list.filter(Boolean)));
 }

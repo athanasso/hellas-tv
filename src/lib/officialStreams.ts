@@ -25,7 +25,7 @@ const ERTFLIX = {
 
 /** Channel-id keyed overrides from iptv-org IDs */
 export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
-  // https://www.megatv.com/live → Vindral live player
+  // https://www.megatv.com/live → Vindral dedicated live player
   'MegaChannel.gr': {
     kind: 'embed',
     url: 'https://player.vindral.com/?core.channelId=alteregomedia_megatv1_ci_6cc490c7-e5c6-486b-acf0-9bb9c20fa670&core.minBufferTime=2000&player.aspectRatio=16:9',
@@ -33,68 +33,46 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     label: 'Mega official live',
   },
 
-  // ERTFLIX public live pages (no plain HLS in iptv-org)
+  // ERT official direct HLS streams (Broadpeak CDN)
   'ERT1.gr': {
-    kind: 'embed',
-    url: ERTFLIX.ert1,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT1/default/index.m3u8',
+    label: 'ERT 1 HD live',
   },
   'ERT2.gr': {
-    kind: 'embed',
-    url: ERTFLIX.ert2,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT2/default/index.m3u8',
+    label: 'ERT 2 HD live',
   },
   'ERT3.gr': {
-    kind: 'embed',
-    url: ERTFLIX.ert3,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT3/default/index.m3u8',
+    label: 'ERT 3 HD live',
   },
   'ERTNews.gr': {
-    kind: 'embed',
-    url: ERTFLIX.news,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8',
+    label: 'ERT News HD live',
   },
-  'ERTWorld.gr': {
-    kind: 'embed',
-    url: ERTFLIX.world,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
-  },
-  'ERTSports.gr': {
-    kind: 'embed',
-    url: ERTFLIX.sports,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
-  },
-  'ERTSports1.gr': {
-    kind: 'embed',
-    url: ERTFLIX.sports,
-    referrer: ERTFLIX.live,
-    label: 'ERTFLIX live',
+  'HellenicParliamentTV.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/VOULITV/default/index.m3u8',
+    label: 'Vouli TV live',
   },
 
-  // Open / SKAI / Mad — official website live surfaces
+  // Open TV dedicated embed player (no website chrome)
   'OpenTV.gr': {
     kind: 'embed',
-    url: 'https://www.tvopen.gr/live',
+    url: 'https://www.tvopen.gr/OpenTVLive?autoplay=true',
     referrer: 'https://www.tvopen.gr/live',
     label: 'Open TV live',
   },
+
+  // SKAI direct HLS stream
   'SkaiTV.gr': {
-    kind: 'embed',
-    url: 'https://www.skai.gr/tv/live',
-    referrer: 'https://www.skai.gr/tv/live',
+    kind: 'hls',
+    url: 'http://skai-live-back.siliconweb.com/media/cambria4/index.m3u8',
     label: 'SKAI live',
-  },
-  'MadTV.gr': {
-    kind: 'embed',
-    url: 'https://mad.tv/',
-    referrer: 'https://mad.tv/',
-    label: 'Mad TV live',
   },
 };
 

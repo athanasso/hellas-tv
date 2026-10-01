@@ -1,6 +1,6 @@
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -120,6 +120,59 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
   );
 }
 
+const ISOLATE_STREAM_SCRIPT = `
+(function() {
+  try {
+    var style = document.createElement('style');
+    style.innerHTML = \`
+      header, footer, nav,
+      .header, .footer, .navbar, .nav, .menu, #menu,
+      .sidebar, #sidebar, .cookie, #cookie, .consent, #consent,
+      .cmp-container, #qc-cmp2-container, #didomi-host,
+      .advertisement, .ads, .ad-banner, .banner,
+      .social-share, .comments, .related-posts,
+      .site-header, .site-footer {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        height: 0 !important;
+        pointer-events: none !important;
+      }
+      html, body {
+        overflow: hidden !important;
+        background: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+      }
+    \`;
+    document.head.appendChild(style);
+
+    function expandVideo() {
+      var vid = document.querySelector('video') ||
+                document.querySelector('iframe[src*="vindral"], iframe[src*="player"], iframe[src*="live"], iframe[src*="stream"]') ||
+                document.querySelector('.video-js, .playerContainer, #playerContainer, [class*="player"]');
+      if (vid) {
+        vid.style.cssText = 'position:fixed !important; top:0 !important; left:0 !important; width:100vw !important; height:100vh !important; z-index:2147483647 !important; background:#000 !important; border:none !important; margin:0 !important; padding:0 !important; object-fit:contain !important;';
+        if (vid.tagName === 'VIDEO') {
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.setAttribute('playsinline', '');
+          vid.play().catch(function() {});
+        }
+      }
+    }
+
+    expandVideo();
+    setTimeout(expandVideo, 600);
+    setTimeout(expandVideo, 1500);
+    setTimeout(expandVideo, 3000);
+  } catch(e) {}
+})();
+true;
+`;
+
 function WebFallbackPlayer({ url }: { url: string }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -127,6 +180,11 @@ function WebFallbackPlayer({ url }: { url: string }) {
   useEffect(() => {
     setLoading(true);
     setFailed(false);
+    // Dismiss loading overlay after 3.5s to ensure user can tap controls even if stream keeps connection alive
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 3500);
+    return () => clearTimeout(timer);
   }, [url]);
 
   if (failed) {
@@ -146,6 +204,7 @@ function WebFallbackPlayer({ url }: { url: string }) {
       <WebView
         source={{ uri: url }}
         style={styles.video}
+        injectedJavaScript={ISOLATE_STREAM_SCRIPT}
         allowsFullscreenVideo
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
@@ -157,6 +216,11 @@ function WebFallbackPlayer({ url }: { url: string }) {
         startInLoadingState
         onLoadStart={() => setLoading(true)}
         onLoadEnd={() => setLoading(false)}
+        onLoadProgress={({ nativeEvent }) => {
+          if (nativeEvent.progress > 0.6) {
+            setLoading(false);
+          }
+        }}
         onError={() => {
           setLoading(false);
           setFailed(true);
@@ -167,10 +231,26 @@ function WebFallbackPlayer({ url }: { url: string }) {
             setFailed(true);
           }
         }}
+        onShouldStartLoadWithRequest={(req) => {
+          if (
+            req.url === url ||
+            req.url.startsWith('about:') ||
+            req.url.includes('vindral') ||
+            req.url.includes('stream') ||
+            req.url.includes('player') ||
+            req.url.includes('m3u8')
+          ) {
+            return true;
+          }
+          return false;
+        }}
         userAgent="Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
       />
       {loading && (
-        <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.loadingOverlay]}
+        >
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading website live…</Text>
         </View>
@@ -195,13 +275,27 @@ function HlsPlayer({
     status: player.status,
   });
 
+  const lastUrlRef = useRef(url);
   useEffect(() => {
-    player.replace(url);
-    player.play();
+    if (lastUrlRef.current !== url) {
+      lastUrlRef.current = url;
+      player.replace(url);
+      player.play();
+    }
   }, [url, player]);
 
   useEffect(() => {
     if (status === 'error') onError();
+  }, [status, onError]);
+
+  // If stuck loading for 10s, fail over instead of spinning infinitely
+  useEffect(() => {
+    if (status === 'loading') {
+      const timer = setTimeout(() => {
+        onError();
+      }, 10000);
+      return () => clearTimeout(timer);
+    }
   }, [status, onError]);
 
   if (status === 'error') {
@@ -231,7 +325,10 @@ function HlsPlayer({
         nativeControls
       />
       {status === 'loading' && (
-        <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.loadingOverlay]}
+        >
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Connecting…</Text>
         </View>
@@ -255,7 +352,7 @@ const styles = StyleSheet.create({
   },
   wrapTall: {
     width: '100%',
-    height: 360,
+    aspectRatio: 16 / 9,
     backgroundColor: '#000',
     borderRadius: 14,
     overflow: 'hidden',
@@ -299,6 +396,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.55)',
     gap: 10,
+    pointerEvents: 'none',
   },
   loadingText: {
     color: colors.textMuted,

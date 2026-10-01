@@ -1,5 +1,6 @@
 import { getOfficialPlayback } from '@/lib/officialStreams';
-import { fetchLogoMap } from '@/lib/logos';
+import { fetchLogoMap, CURATED_LOGOS } from '@/lib/logos';
+import { getChannelPopularity } from '@/lib/nationals';
 
 export interface Stream {
   channel: string;
@@ -53,8 +54,8 @@ const CATALOG_COUNTRIES = new Set(['GR', 'CY']);
  */
 export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
   const [channelsRes, streamsRes, logoMap] = await Promise.all([
-    fetch(CHANNELS_URL),
-    fetch(STREAMS_URL),
+    fetch(CHANNELS_URL, { signal: AbortSignal.timeout(9000) }),
+    fetch(STREAMS_URL, { signal: AbortSignal.timeout(9000) }),
     fetchLogoMap().catch(() => new Map<string, string>()),
   ]);
 
@@ -90,7 +91,11 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
     const streamUrls = officialHls
       ? [officialHls, ...urls.filter((u) => u !== officialHls)]
       : urls;
-    const logo = logoMap.get(channel.id) || channel.logo || '';
+    const logo =
+      CURATED_LOGOS[channel.id]?.[0] ||
+      logoMap.get(channel.id) ||
+      channel.logo ||
+      '';
 
     return {
       ...channel,
@@ -105,6 +110,11 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
     const aLive = hasLiveStream(a) ? 0 : 1;
     const bLive = hasLiveStream(b) ? 0 : 1;
     if (aLive !== bLive) return aLive - bLive;
+
+    const aRank = getChannelPopularity(a.id);
+    const bRank = getChannelPopularity(b.id);
+    if (aRank !== bRank) return aRank - bRank;
+
     if (a.country !== b.country) {
       return a.country === 'GR' ? -1 : 1;
     }

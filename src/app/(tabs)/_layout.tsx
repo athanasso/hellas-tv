@@ -1,8 +1,12 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom;
+
   return (
     <Tabs
       screenOptions={{
@@ -13,9 +17,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 58 + bottomInset,
+          paddingBottom: Math.max(bottomInset, 8),
+          paddingTop: 8,
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
@@ -26,7 +30,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'TV',
-          headerTitle: 'Hellas/Cyprus',
+          headerTitle: 'Live TV',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="tv" size={size} color={color} />
           ),
@@ -36,7 +40,7 @@ export default function TabsLayout() {
         name="radio"
         options={{
           title: 'Radio',
-          headerTitle: 'Radio · Hellas/Cyprus',
+          headerTitle: 'Radio',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="radio" size={size} color={color} />
           ),

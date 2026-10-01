@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, Stack } from 'expo-router';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -34,6 +34,7 @@ export default function ListenScreen() {
   const icons = radioIconCandidates(favicon, homepage);
 
   const [playing, setPlaying] = useState(true);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
 
   const player = useVideoPlayer(url || null, (p) => {
     p.loop = true;
@@ -44,12 +45,24 @@ export default function ListenScreen() {
     status: player.status,
   });
 
+  const lastUrlRef = useRef(url);
   useEffect(() => {
     if (!url) return;
-    player.replace(url);
-    player.play();
-    setPlaying(true);
+    if (lastUrlRef.current !== url) {
+      lastUrlRef.current = url;
+      player.replace(url);
+      player.play();
+      setPlaying(true);
+    }
   }, [url, player]);
+
+  useEffect(() => {
+    setLoadTimedOut(false);
+    if (status === 'loading') {
+      const timer = setTimeout(() => setLoadTimedOut(true), 10000);
+      return () => clearTimeout(timer);
+    }
+  }, [status, url]);
 
   const toggle = () => {
     if (playing) {
@@ -91,10 +104,24 @@ export default function ListenScreen() {
 
           {!url ? (
             <Text style={styles.error}>No stream URL for this station.</Text>
-          ) : status === 'error' ? (
-            <Text style={styles.error}>
-              {error?.message || 'Could not play this station.'}
-            </Text>
+          ) : status === 'error' || loadTimedOut ? (
+            <View style={{ alignItems: 'center', gap: 12 }}>
+              <Text style={styles.error}>
+                {error?.message || 'Could not connect to this station.'}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setLoadTimedOut(false);
+                  player.replace(url);
+                  player.play();
+                  setPlaying(true);
+                }}
+                style={[styles.playBtn, styles.playBtnActive]}
+              >
+                <Ionicons name="reload" size={20} color={colors.white} />
+                <Text style={styles.playText}>Retry</Text>
+              </Pressable>
+            </View>
           ) : status === 'loading' ? (
             <ActivityIndicator color={colors.primary} style={{ marginTop: 16 }} />
           ) : (

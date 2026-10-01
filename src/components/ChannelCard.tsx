@@ -16,7 +16,7 @@ type Props = {
 export function ChannelCard({ channel, compact }: Props) {
   const { isFavorite, toggleFavorite } = useFavorites();
   const fav = isFavorite(channel.id);
-  const logo = logoCandidates(channel.logo, channel.website);
+  const logo = logoCandidates(channel.logo, channel.website, channel.id);
   const live = hasLiveStream(channel);
 
   return (

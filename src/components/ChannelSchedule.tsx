@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   fetchChannelSchedule,
   formatEpgTime,
@@ -22,6 +22,10 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
     setLoading(true);
     setItems(null);
 
+    const safetyTimer = setTimeout(() => {
+      if (!cancelled) setLoading(false);
+    }, 5000);
+
     fetchChannelSchedule(channelId, channelName)
       .then((programmes) => {
         if (!cancelled) setItems(programmes);
@@ -30,11 +34,13 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
         if (!cancelled) setItems([]);
       })
       .finally(() => {
+        clearTimeout(safetyTimer);
         if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(safetyTimer);
     };
   }, [channelId, channelName]);
 
@@ -64,29 +70,36 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
         <Text style={styles.title}>Schedule</Text>
         <Text style={styles.muted}>Today</Text>
       </View>
-      {items.map((p, index) => {
-        const isLive = p.start.getTime() <= now && p.end.getTime() > now;
-        return (
-          <View
-            key={`${p.start.toISOString()}-${index}`}
-            style={[styles.row, isLive && styles.rowLive]}
-          >
-            <Text style={[styles.time, isLive && styles.timeLive]}>
-              {formatEpgTime(p.start)}
-            </Text>
-            <View style={styles.prog}>
-              <Text style={[styles.progTitle, isLive && styles.progLive]} numberOfLines={2}>
-                {isLive ? `● ${p.title}` : p.title}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator
+      >
+        {items.map((p, index) => {
+          const isLive = p.start.getTime() <= now && p.end.getTime() > now;
+          return (
+            <View
+              key={`${p.start.toISOString()}-${index}`}
+              style={[styles.row, isLive && styles.rowLive]}
+            >
+              <Text style={[styles.time, isLive && styles.timeLive]}>
+                {formatEpgTime(p.start)}
               </Text>
-              {!!p.description && (
-                <Text style={styles.desc} numberOfLines={2}>
-                  {p.description}
+              <View style={styles.prog}>
+                <Text style={[styles.progTitle, isLive && styles.progLive]} numberOfLines={2}>
+                  {isLive ? `● ${p.title}` : p.title}
                 </Text>
-              )}
+                {!!p.description && (
+                  <Text style={styles.desc} numberOfLines={2}>
+                    {p.description}
+                  </Text>
+                )}
+              </View>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
@@ -99,6 +112,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 16,
     gap: 10,
+  },
+  scroll: {
+    maxHeight: 280,
+  },
+  scrollContent: {
+    paddingRight: 4,
   },
   header: {
     flexDirection: 'row',
