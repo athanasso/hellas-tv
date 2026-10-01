@@ -83,6 +83,7 @@ const TRANSLATIONS = {
     'cat.legislative': 'Κοινοβούλιο',
     'cat.business': 'Οικονομία',
     'cat.regional': 'Περιφερειακά',
+    'cat.shop': 'Τηλεπωλήσεις',
 
     // Player & Watch Screen
     'watch.officialPlayer': 'Επίσημο Player',
@@ -210,6 +211,7 @@ const TRANSLATIONS = {
     'cat.legislative': 'Legislative',
     'cat.business': 'Business',
     'cat.regional': 'Regional',
+    'cat.shop': 'Shopping',
 
     // Player & Watch Screen
     'watch.officialPlayer': 'Official Player',
@@ -380,6 +382,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         Legislative: 'cat.legislative',
         Business: 'cat.business',
         Regional: 'cat.regional',
+        Shop: 'cat.shop',
       };
       const key = map[category];
       return key ? t(key) : category;

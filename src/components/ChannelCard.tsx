@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -20,6 +21,19 @@ export function ChannelCard({ channel, compact }: Props) {
   const fav = isFavorite(channel.id);
   const logo = logoCandidates(channel.logo, channel.website, channel.id);
   const live = hasLiveStream(channel);
+  const isNavigatingRef = useRef(false);
+
+  const handlePress = () => {
+    if (isNavigatingRef.current) return;
+    isNavigatingRef.current = true;
+    router.push({
+      pathname: '/watch/[id]',
+      params: { id: channel.id },
+    });
+    setTimeout(() => {
+      isNavigatingRef.current = false;
+    }, 800);
+  };
 
   return (
     <Pressable
@@ -29,12 +43,7 @@ export function ChannelCard({ channel, compact }: Props) {
         !live && styles.cardOffline,
         pressed && styles.pressed,
       ]}
-      onPress={() =>
-        router.push({
-          pathname: '/watch/[id]',
-          params: { id: channel.id },
-        })
-      }
+      onPress={handlePress}
     >
       <View style={styles.liveRow}>
         <View style={[styles.liveBadge, !live && styles.offlineBadge]}>

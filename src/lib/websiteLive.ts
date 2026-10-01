@@ -19,16 +19,49 @@ function originOf(website: string): string | null {
   }
 }
 
+const KNOWN_LIVE_URLS: Record<string, string> = {
+  'megatv.com': 'https://www.megatv.com/live/',
+  'tvopen.gr': 'https://www.tvopen.gr/OpenTVLive?autoplay=true',
+  'antenna.gr': 'https://www.antenna.gr/live',
+  'alphatv.gr': 'https://www.alphatv.gr/live/',
+  'skaitv.gr': 'https://www.skai.gr/tv/live',
+  'skai.gr': 'https://www.skai.gr/tv/live',
+  'star.gr': 'https://www.star.gr/tv/live-stream',
+  'ert.gr': 'https://www.ertflix.gr/live',
+  'action24.gr': 'https://www.action24.gr/live-stream/',
+};
+
+const ERT_CHANNEL_PAGES: Record<string, string> = {
+  'ERT1.gr': 'https://www.ertflix.gr/epg/channel/ept-1-live',
+  'ERT2.gr': 'https://www.ertflix.gr/epg/channel/ept-2-live',
+  'ERT3.gr': 'https://www.ertflix.gr/epg/channel/ept-3-live',
+  'ERTNews.gr': 'https://www.ertflix.gr/epg/channel/ept-news-live',
+  'ERTWorld.gr': 'https://www.ertflix.gr/epg/channel/ept-world-live',
+  'ERTCosmos.gr': 'https://www.ertflix.gr/epg/channel/ept-world-live',
+  'ERTSports.gr': 'https://www.ertflix.gr/epg/channel/ert-sports-1-live',
+  'ERTSports1.gr': 'https://www.ertflix.gr/epg/channel/ert-sports-1-live',
+  'ERTSports2.gr': 'https://www.ertflix.gr/epg/channel/ert-sports-2-live',
+};
+
 /** Best-effort live page URL for WebView fallback inside the player. */
-export function getWebsiteFallbackUrl(website?: string | null): string | null {
+export function getWebsiteFallbackUrl(
+  website?: string | null,
+  channelId?: string | null,
+): string | null {
+  if (channelId && ERT_CHANNEL_PAGES[channelId]) {
+    return ERT_CHANNEL_PAGES[channelId];
+  }
   if (!website) return null;
   try {
-    const origin = originOf(website);
-    if (!origin) return website.startsWith('http') ? website : null;
-    // Prefer /live on the channel's own domain (Mega pattern)
-    return `${origin}/live`;
+    const raw = website.startsWith('http') ? website : `https://${website}`;
+    const u = new URL(raw);
+    const host = u.hostname.replace(/^www\./, '');
+    if (KNOWN_LIVE_URLS[host]) {
+      return KNOWN_LIVE_URLS[host];
+    }
+    return raw;
   } catch {
-    return null;
+    return website.startsWith('http') ? website : null;
   }
 }
 

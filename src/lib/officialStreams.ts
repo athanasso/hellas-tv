@@ -54,25 +54,98 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8',
     label: 'ERT News HD live',
   },
+  'ERTWorld.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8',
+    label: 'ERT World live',
+  },
+  'ERTCosmos.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8',
+    label: 'ERT Cosmos live',
+  },
+  'ERTSports.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports1/default/index.m3u8',
+    label: 'ERT Sports live',
+  },
+  'ERTSports1.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports1/default/index.m3u8',
+    label: 'ERT Sports 1 live',
+  },
+  'ERTSports2.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports2/default/index.m3u8',
+    label: 'ERT Sports 2 live',
+  },
   'HellenicParliamentTV.gr': {
     kind: 'hls',
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/VOULITV/default/index.m3u8',
     label: 'Vouli TV live',
   },
 
-  // Open TV dedicated embed player (no website chrome)
-  'OpenTV.gr': {
-    kind: 'embed',
-    url: 'https://www.tvopen.gr/OpenTVLive?autoplay=true',
-    referrer: 'https://www.tvopen.gr/live',
-    label: 'Open TV live',
+  // Star TV official direct HLS stream
+  'StarChannel.gr': {
+    kind: 'hls',
+    url: 'https://livestar.siliconweb.com/media/star4/star4.m3u8',
+    label: 'Star HD live',
   },
 
-  // SKAI direct HLS stream
+  // Open TV official direct HLS stream
+  'OpenTV.gr': {
+    kind: 'hls',
+    url: 'https://liveopen.siliconweb.com/openTvLive/liveopen/chunks.m3u8',
+    label: 'Open TV HD live',
+  },
+
+  // ANT1 official direct HLS stream
+  'ANT1.gr': {
+    kind: 'hls',
+    url: 'https://mcdn.antennaplus.gr/live/media0/Ant1/HLS/Ant1.m3u8',
+    label: 'ANT1 HD live',
+  },
+
+  // Alpha TV official direct HLS stream
+  'AlphaTV.gr': {
+    kind: 'hls',
+    url: 'https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8',
+    label: 'Alpha HD live',
+  },
+
+  // SKAI official direct HLS stream
   'SkaiTV.gr': {
     kind: 'hls',
-    url: 'http://skai-live-back.siliconweb.com/media/cambria4/index.m3u8',
-    label: 'SKAI live',
+    url: 'https://skai-live.siliconweb.com/media/cambria4/index.m3u8',
+    label: 'SKAI HD live',
+  },
+
+  // Makedonia TV (MAK TV) official direct HLS stream
+  'MakedoniaTV.gr': {
+    kind: 'hls',
+    url: 'https://mcdn.antennaplus.gr/live/media0/MAK/HLS/MAK.m3u8',
+    label: 'MAK TV live',
+  },
+
+  // Action 24 official direct HLS stream
+  'Action24.gr': {
+    kind: 'hls',
+    url: 'https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8',
+    label: 'Action 24 live',
+  },
+
+  // One Channel official direct HLS stream
+  'OneChannel.gr': {
+    kind: 'hls',
+    url: 'https://onechannel.siliconweb.com/one/live_abr/playlist_dvr.m3u8',
+    label: 'One Channel live',
+  },
+
+  // Kontra Channel official direct HLS stream
+  'KontraChannel.gr': {
+    kind: 'hls',
+    url: 'https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8',
+    label: 'Kontra Channel live',
   },
 };
 

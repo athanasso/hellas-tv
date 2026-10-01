@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  InteractionManager,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {
   fetchChannelSchedule,
   formatEpgTime,
@@ -24,43 +30,30 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
     setLoading(true);
     setItems(null);
 
-    const safetyTimer = setTimeout(() => {
-      if (!cancelled) setLoading(false);
-    }, 5000);
-
-    fetchChannelSchedule(channelId, channelName)
-      .then((programmes) => {
-        if (!cancelled) setItems(programmes);
-      })
-      .catch(() => {
-        if (!cancelled) setItems([]);
-      })
-      .finally(() => {
-        clearTimeout(safetyTimer);
-        if (!cancelled) setLoading(false);
+    const delayTimer = setTimeout(() => {
+      // Defer EPG fetch until stream has initiated
+      InteractionManager.runAfterInteractions(() => {
+        if (cancelled) return;
+        fetchChannelSchedule(channelId, channelName)
+          .then((programmes) => {
+            if (!cancelled) setItems(programmes);
+          })
+          .catch(() => {
+            if (!cancelled) setItems([]);
+          })
+          .finally(() => {
+            if (!cancelled) setLoading(false);
+          });
       });
+    }, 1200);
 
     return () => {
       cancelled = true;
-      clearTimeout(safetyTimer);
+      clearTimeout(delayTimer);
     };
   }, [channelId, channelName]);
 
-  if (loading) {
-    return (
-      <View style={styles.box}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('epg.title')}</Text>
-        </View>
-        <View style={styles.loadingRow}>
-          <ActivityIndicator color={colors.primary} size="small" />
-          <Text style={styles.muted}>{t('epg.loading')}</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (!items || items.length === 0) {
+  if (loading || !items || items.length === 0) {
     return null;
   }
 
@@ -135,12 +128,6 @@ const styles = StyleSheet.create({
   muted: {
     color: colors.textMuted,
     fontSize: 12,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
   },
   row: {
     flexDirection: 'row',

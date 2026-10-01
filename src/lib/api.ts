@@ -143,18 +143,39 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
   });
 }
 
+export const CATEGORY_OVERRIDES: Record<string, string> = {
+  // Broadcaster corrections
+  'Action24.gr': 'news', // Was incorrectly "movies" in iptv-org; it is news/talk & sports
+  'ANT1.gr': 'general', // Major nationwide general network (alongside Mega, Alpha, Skai, Open)
+  'StarChannel.gr': 'general', // Major nationwide general network
+  'ERT3.gr': 'general', // General public broadcaster (regional/culture/sports)
+  'AtticaTV.gr': 'news', // Informational & news talk
+  'KontraChannel.gr': 'news', // Informational & political talk
+  'EcclesiaTV.gr': 'religious', // Official television of Church of Greece (was empty)
+  'ZouglaTV.gr': 'news', // Online news TV portal (was empty)
+  'Xplore.gr': 'documentary', // Travel & documentary (was empty)
+  'ReloadPlay.gr': 'music', // Music TV (was empty)
+  'Sat7Arabic.cy': 'religious', // Christian religious broadcast (was empty)
+  'Sat7Turk.cy': 'religious', // Christian religious broadcast (was empty)
+  'RIK1.cy': 'general', // Cyprus national public broadcaster (was empty)
+  'RIK2.cy': 'general', // Cyprus national public broadcaster (was empty)
+  'RIKHD.cy': 'general', // Cyprus national public broadcaster (was empty)
+  'RIKSat.cy': 'general', // Cyprus national public broadcaster (was empty)
+  'SigmaTV.cy': 'general', // Cyprus major commercial network (was empty)
+};
+
+export function getChannelCategory(channel: Channel): string {
+  const overridden = CATEGORY_OVERRIDES[channel.id];
+  const mainCat = overridden || channel.categories?.[0] || 'general';
+  return mainCat.charAt(0).toUpperCase() + mainCat.slice(1);
+}
+
 export function getChannelCategories(channels: GreekChannel[]): string[] {
   const cats = new Set<string>();
   for (const channel of channels) {
-    const mainCat = channel.categories?.[0] || 'general';
-    cats.add(mainCat.charAt(0).toUpperCase() + mainCat.slice(1));
+    cats.add(getChannelCategory(channel));
   }
   return Array.from(cats).sort();
-}
-
-export function getChannelCategory(channel: Channel): string {
-  const mainCat = channel.categories?.[0] || 'general';
-  return mainCat.charAt(0).toUpperCase() + mainCat.slice(1);
 }
 
 export function getInitials(name: string): string {
