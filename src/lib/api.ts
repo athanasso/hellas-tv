@@ -56,6 +56,7 @@ const DEAD_CHANNEL_IDS = new Set([
   'DELTATV.gr',
   'DionTV.gr',
   'EpirusTV1.gr',
+  'ERTSports.gr', // Legacy duplicate of ERTSports1.gr
   'FarosTV2.gr',
   'MesogeiosTV.gr',
   'Telekriti.gr',

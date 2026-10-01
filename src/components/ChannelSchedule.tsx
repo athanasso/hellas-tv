@@ -9,6 +9,7 @@ import {
 import {
   fetchChannelSchedule,
   formatEpgTime,
+  isDummyEpgTitle,
   type EpgProgramme,
 } from '@/lib/epg';
 import { useLanguage } from '@/context/LanguageContext';
@@ -53,7 +54,9 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
     };
   }, [channelId, channelName]);
 
-  if (loading || !items || items.length === 0) {
+  const validItems = (items || []).filter((p) => !isDummyEpgTitle(p.title));
+
+  if (loading || validItems.length === 0) {
     return null;
   }
 
@@ -71,7 +74,7 @@ export function ChannelSchedule({ channelId, channelName }: Props) {
         nestedScrollEnabled
         showsVerticalScrollIndicator
       >
-        {items.map((p, index) => {
+        {validItems.map((p, index) => {
           const isLive = p.start.getTime() <= now && p.end.getTime() > now;
           return (
             <View

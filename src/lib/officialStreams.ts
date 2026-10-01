@@ -147,6 +147,27 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     url: 'https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8',
     label: 'Kontra Channel live',
   },
+
+  // Sigma TV official direct HLS stream
+  'SigmaTV.cy': {
+    kind: 'hls',
+    url: 'https://sl2.sigmatv.com/hls/live.m3u8',
+    label: 'Sigma TV live',
+  },
+
+  // 4E TV official direct HLS stream
+  '4E.gr': {
+    kind: 'hls',
+    url: 'http://eu2.tv4e.gr:1935/live/myStream.sdp/playlist.m3u8',
+    label: '4E live',
+  },
+
+  // RIK Sat official direct HLS stream
+  'RIKSat.cy': {
+    kind: 'hls',
+    url: 'https://l3.cloudskep.com/cybcsat/abr/playlist.m3u8',
+    label: 'RIK Sat live',
+  },
 };
 
 export function getOfficialPlayback(channelId: string): OfficialPlayback | null {

@@ -158,7 +158,7 @@ export const CURATED_LOGOS: Record<string, string[]> = {
     'https://i.imgur.com/9OFdMud.png',
   ],
   'MakedoniaTV.gr': [
-    'https://i.imgur.com/DTfwJGM.png',
+    'https://i.imgur.com/0arT0Xc.png',
   ],
   'ERTSports.gr': [
     'https://i.imgur.com/EsczO2H.png',
@@ -187,11 +187,11 @@ export const CURATED_LOGOS: Record<string, string[]> = {
     'https://i.imgur.com/6twzd38.png',
   ],
   'SyrosTV1.gr': [
-    'https://syrostv1.gr/wp-content/uploads/2021/12/site_logo-1.png',
+    'https://i.imgur.com/4kt4EX9.png',
     'https://syrostv1.gr/wp-content/uploads/2023/04/favicon.png',
   ],
   'NetmaxTV.gr': [
-    'https://netmaxtv.com/wp-content/uploads/2025/10/NETMAX-4.png',
+    'https://i.imgur.com/SwyMNPJ.png',
   ],
   'AeolosTV.gr': [
     'https://cdn.aeolos.tv/2021/09/logo300.png',

@@ -186,6 +186,15 @@ function candidateIds(channelId: string, channelName?: string): string[] {
 const parsedCache = new Map<string, { fetchedAt: number; programmes: EpgProgramme[] }>();
 const PROGRAMME_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
+const DUMMY_EPG_RE =
+  /^(no\s*data(\s*available)?|no\s*info(rmation)?|no\s*programme|no\s*program|tba|to\s*be\s*announced|χωρίς\s*πρόγραμμα|δεν\s*υπάρχουν\s*(πληροφορίες|δεδομένα))$/i;
+
+export function isDummyEpgTitle(title?: string | null): boolean {
+  if (!title) return true;
+  const norm = title.trim().replace(/[.,!?:;]+$/, '');
+  return DUMMY_EPG_RE.test(norm);
+}
+
 /**
  * Returns real upcoming/now programmes for a channel, or [] when unavailable.
  */
@@ -246,7 +255,7 @@ export async function fetchChannelSchedule(
     if (end.getTime() < now - 30 * 60 * 1000) continue;
 
     const title = firstTag(body, 'title');
-    if (!title) continue;
+    if (!title || isDummyEpgTitle(title)) continue;
 
     programmes.push({
       channelId: chNorm,

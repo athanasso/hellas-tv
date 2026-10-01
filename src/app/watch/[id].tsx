@@ -78,8 +78,9 @@ export default function WatchScreen() {
   const embedUrl =
     channel.embedUrl ||
     (resolved?.kind === 'embed' ? resolved.url : null);
-  const websiteFallback =
-    getWebsiteFallbackUrl(channel.website, channel.id) || channel.website || null;
+  const websiteFallback = playbackUrl
+    ? null
+    : (getWebsiteFallbackUrl(channel.website, channel.id) || channel.website || null);
   const live =
     hasLiveStream(channel) ||
     Boolean(playbackUrl || embedUrl || websiteFallback);

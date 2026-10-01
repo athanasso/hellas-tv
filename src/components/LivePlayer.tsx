@@ -26,9 +26,9 @@ type Mode = 'hls' | 'web';
 
 export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
   const { t } = useLanguage();
-  const webUrl = embedUrl || websiteFallback || null;
   const canHls = Boolean(url);
-  const canWeb = Boolean(webUrl || url);
+  // Channels with direct streams use native playback; only offer web if a dedicated embedUrl exists.
+  const canWeb = canHls ? Boolean(embedUrl) : Boolean(embedUrl || websiteFallback);
 
   const initialMode: Mode = canHls ? 'hls' : 'web';
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -40,7 +40,7 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
     setHlsFailed(false);
   }, [url, embedUrl, websiteFallback, canHls]);
 
-  // Auto-fallback to website when HLS dies
+  // Auto-fallback to website only when a dedicated web embed exists
   useEffect(() => {
     if (hlsFailed && canWeb && mode === 'hls') {
       setMode('web');
@@ -63,8 +63,8 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
         <HlsPlayer url={url} onError={() => setHlsFailed(true)} />
       ) : canWeb ? (
         <WebFallbackPlayer
-          url={embedUrl ? embedUrl : !url ? websiteFallback : null}
-          streamUrl={!embedUrl ? url : null}
+          url={embedUrl || websiteFallback || null}
+          streamUrl={!embedUrl && !websiteFallback ? url : null}
         />
       ) : (
         <View style={styles.errorBox}>
@@ -73,45 +73,41 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
         </View>
       )}
 
-      {(canHls || canWeb) && (
+      {canHls && canWeb && (
         <View style={styles.modeBar}>
-          {canHls && (
-            <Pressable
-              onPress={() => {
-                setHlsFailed(false);
-                setMode('hls');
-              }}
-              style={[styles.modeBtn, mode === 'hls' && styles.modeBtnActive]}
+          <Pressable
+            onPress={() => {
+              setHlsFailed(false);
+              setMode('hls');
+            }}
+            style={[styles.modeBtn, mode === 'hls' && styles.modeBtnActive]}
+          >
+            <Ionicons
+              name="play-circle"
+              size={14}
+              color={mode === 'hls' ? colors.white : colors.textMuted}
+            />
+            <Text
+              style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
             >
-              <Ionicons
-                name="play-circle"
-                size={14}
-                color={mode === 'hls' ? colors.white : colors.textMuted}
-              />
-              <Text
-                style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
-              >
-                {t('player.modeStream')}
-              </Text>
-            </Pressable>
-          )}
-          {canWeb && (
-            <Pressable
-              onPress={() => setMode('web')}
-              style={[styles.modeBtn, mode === 'web' && styles.modeBtnActive]}
+              {t('player.modeStream')}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setMode('web')}
+            style={[styles.modeBtn, mode === 'web' && styles.modeBtnActive]}
+          >
+            <Ionicons
+              name="globe"
+              size={14}
+              color={mode === 'web' ? colors.white : colors.textMuted}
+            />
+            <Text
+              style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
             >
-              <Ionicons
-                name="globe"
-                size={14}
-                color={mode === 'web' ? colors.white : colors.textMuted}
-              />
-              <Text
-                style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
-              >
-                {t('player.modeWeb')}
-              </Text>
-            </Pressable>
-          )}
+              {t('player.modeWeb')}
+            </Text>
+          </Pressable>
         </View>
       )}
     </View>

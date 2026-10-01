@@ -43,13 +43,26 @@ const ERT_CHANNEL_PAGES: Record<string, string> = {
   'ERTSports2.gr': 'https://www.ertflix.gr/epg/channel/ert-sports-2-live',
 };
 
+const VERIFIED_CHANNEL_PAGES: Record<string, string> = {
+  ...ERT_CHANNEL_PAGES,
+  'ANT1Cyprus.cy': 'https://www.ant1live.com/live-stream',
+  'AlphaTVCyprus.cy': 'https://www.alphacyprus.com.cy/live',
+  'OmegaChannel.cy': 'https://omegatv.com.cy/live/',
+  'Action24.gr': 'https://www.action24.gr/live-stream/',
+  'AtticaTV.gr': 'https://atticatv.gr/live-streaming/',
+  'KontraChannel.gr': 'https://kontrachannel.gr/live/',
+  'BlueSkyTV.gr': 'https://blueskytv.gr/live/',
+  'OneChannel.gr': 'https://1channel.gr/live/',
+  'NaftemporikiTV.gr': 'https://www.naftemporiki.gr/naftemporikitv/',
+};
+
 /** Best-effort live page URL for WebView fallback inside the player. */
 export function getWebsiteFallbackUrl(
   website?: string | null,
   channelId?: string | null,
 ): string | null {
-  if (channelId && ERT_CHANNEL_PAGES[channelId]) {
-    return ERT_CHANNEL_PAGES[channelId];
+  if (channelId && VERIFIED_CHANNEL_PAGES[channelId]) {
+    return VERIFIED_CHANNEL_PAGES[channelId];
   }
   if (!website) return null;
   try {

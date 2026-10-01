@@ -12,7 +12,6 @@ export const NATIONAL_CHANNEL_IDS = new Set([
   'ERT3.gr',
   'ERTWorld.gr',
   'ERTCosmos.gr',
-  'ERTSports.gr',
   'ERTSports1.gr',
   'ERTSports2.gr',
   'MakedoniaTV.gr',
