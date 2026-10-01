@@ -22,6 +22,7 @@ export const NATIONAL_CHANNEL_IDS = new Set([
   'NaftemporikiTV.gr',
   'AtticaTV.gr',
   'MadTV.gr',
+  'ERTKids.gr',
 ]);
 
 export function isNationalChannel(channelId: string): boolean {
@@ -53,11 +54,13 @@ export const POPULARITY_RANK: Record<string, number> = {
   'AtticaTV.gr': 17,
   'MadTV.gr': 18,
   'MadGreekz.gr': 19,
+  'ERTKids.gr': 20,
   'MadViral.gr': 20,
-  'ERTWorld.gr': 21,
-  'ERTSports.gr': 22,
-  'ERTSports1.gr': 23,
-  'ERTSports2.gr': 24,
+  'ERTSports1.gr': 22,
+  'ERTSports2.gr': 23,
+  'ERTSports3.gr': 24,
+  'ERTSports4.gr': 25,
+  'MegaNews.gr': 26,
 
   // Cyprus Major Broadcasters
   'RIK1.cy': 30,

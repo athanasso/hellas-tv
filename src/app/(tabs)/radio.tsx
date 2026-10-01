@@ -117,6 +117,17 @@ export default function RadioScreen() {
           autoCapitalize="none"
           clearButtonMode="while-editing"
         />
+        {query.length > 0 && (
+          <Pressable
+            hitSlop={10}
+            onPress={() => setQuery('')}
+            style={styles.clearBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.chipRow}>
@@ -242,6 +253,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     padding: 0,
+  },
+  clearBtn: {
+    padding: 2,
   },
   chipRow: {
     height: 44,

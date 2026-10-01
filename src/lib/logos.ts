@@ -169,6 +169,9 @@ export const CURATED_LOGOS: Record<string, string[]> = {
   'ERTSports2.gr': [
     'https://i.imgur.com/b2SNQPi.png',
   ],
+  'ERTKids.gr': [
+    'https://csr.ert.gr/wp-content/uploads/2024/04/%CE%95%CE%A1%CE%A4-kids.png',
+  ],
   'ERTWorld.gr': [
     'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/ChannelLogo-ERTWORLD1.png/960px-ChannelLogo-ERTWORLD1.png',
     'https://i.imgur.com/UKbCtC1.png',
@@ -203,6 +206,25 @@ export const CURATED_LOGOS: Record<string, string[]> = {
   'ExtraProNews.gr': [
     'https://www.extra3.tv/wp-content/uploads/2017/06/extra-152x152-b.png',
     'https://www.extra3.tv/wp-content/uploads/2017/02/extra_logo.png',
+  ],
+  'AlertTV.gr': [
+    'https://www.alerttv.com.gr/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MTUwNzQsInB1ciI6ImJsb2JfaWQifX0=--ce297e375c33df832baaadebac0a26fcf7e1c922/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZml0IjpbMjAwLDEwMF19LCJwdXIiOiJ2YXJpYXRpb24ifX0=--0f804c14d0c07aa643f3710f8718dd779c487b16/LogoAlert%20(1).png',
+  ],
+  'DELTATV.gr': [
+    'https://deltatv.gr/wp-content/uploads/2026/09/logo-150x150.webp',
+  ],
+  'CenterTV.gr': [
+    'https://centertv.gr/wp-content/uploads/2019/09/center-logo.png',
+  ],
+  'LychnosTV.gr': [
+    'https://lychnos.org/wp-content/uploads/2020/04/Lychnos-Logo-for-website-scaled.jpg',
+  ],
+  'MegaNews.gr': [
+    'https://www.megatv.com/wp-content/themes/whsk_newmegatv_2025/assets/images/mega-news-hover.png',
+    'https://i.imgur.com/gKzBfcm.png',
+  ],
+  'ERTSports4.gr': [
+    'https://i.imgur.com/EsczO2H.png',
   ],
 };
 

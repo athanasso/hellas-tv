@@ -53,7 +53,6 @@ const DEAD_CHANNEL_IDS = new Set([
   'AlfaSport.cy',
   'ART.gr',
   'ARTTV.gr',
-  'DELTATV.gr',
   'DionTV.gr',
   'EpirusTV1.gr',
   'ERTSports.gr', // Legacy duplicate of ERTSports1.gr
@@ -163,6 +162,13 @@ export const CATEGORY_OVERRIDES: Record<string, string> = {
   'RIKHD.cy': 'general', // Cyprus national public broadcaster (was empty)
   'RIKSat.cy': 'general', // Cyprus national public broadcaster (was empty)
   'SigmaTV.cy': 'general', // Cyprus major commercial network (was empty)
+  'ERTKids.gr': 'kids', // Children's programming
+  'ERTSports4.gr': 'sports', // ERT Sports 4
+  'AlertTV.gr': 'news', // News & talk
+  'DELTATV.gr': 'news', // Regional Thrace / Evros news
+  'CenterTV.gr': 'general', // Regional Eastern Macedonia
+  'LychnosTV.gr': 'religious', // Religious / cultural
+  'MegaNews.gr': 'news', // 24/7 Digital News
 };
 
 export function getChannelCategory(channel: Channel): string {

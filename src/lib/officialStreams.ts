@@ -79,6 +79,21 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports2/default/index.m3u8',
     label: 'ERT Sports 2 live',
   },
+  'ERTSports3.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports3/default/index.m3u8',
+    label: 'ERT Sports 3 live',
+  },
+  'ERTSports4.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports4/default/index.m3u8',
+    label: 'ERT Sports 4 live',
+  },
+  'ERTKids.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTKids/default/index.m3u8',
+    label: 'ERT Kids live',
+  },
   'HellenicParliamentTV.gr': {
     kind: 'hls',
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/VOULITV/default/index.m3u8',
@@ -167,6 +182,69 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     kind: 'hls',
     url: 'https://l3.cloudskep.com/cybcsat/abr/playlist.m3u8',
     label: 'RIK Sat live',
+  },
+
+  // Alert TV official direct HLS stream
+  'AlertTV.gr': {
+    kind: 'hls',
+    url: 'https://itv.streams.ovh/ALEERT/ALEERT/playlist.m3u8',
+    label: 'Alert TV live',
+  },
+
+  // DELTA TV official direct HLS stream
+  'DELTATV.gr': {
+    kind: 'hls',
+    url: 'http://81.171.10.42:1935/liveD/DStream.sdp/chunklist_w819085920.m3u8',
+    label: 'DELTA TV live',
+  },
+
+  // Center TV official direct HLS stream
+  'CenterTV.gr': {
+    kind: 'hls',
+    url: 'https://eu1.streams.gr:8081/centertv/index.m3u8',
+    label: 'Center TV live',
+  },
+
+  // Lychnos TV official direct HLS stream
+  'LychnosTV.gr': {
+    kind: 'hls',
+    url: 'https://thor.mental-media.gr:19360/imp/imp.m3u8',
+    label: 'Lychnos TV live',
+  },
+
+  // Mega News 24/7 digital live stream
+  'MegaNews.gr': {
+    kind: 'hls',
+    url: 'https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8',
+    label: 'Mega News live',
+  },
+
+  // High TV (Thessaloniki) - live.streams.ovh CDN
+  'HighTV.gr': {
+    kind: 'hls',
+    url: 'https://live.streams.ovh:443/hightv/hightv/playlist.m3u8',
+    label: 'High TV live',
+  },
+
+  // Samiaki TV (Kefalonia) - cast-control CDN
+  'SamiakiTV.gr': {
+    kind: 'hls',
+    url: 'https://live.cast-control.eu:443/samiaki/samiaki/playlist.m3u8',
+    label: 'Samiaki TV live',
+  },
+
+  // Corfu Channel - itv.streams.ovh CDN
+  'CorfuChannel.gr': {
+    kind: 'hls',
+    url: 'https://itv.streams.ovh:1936/corfuchannel/corfuchannel/playlist.m3u8',
+    label: 'Corfu Channel live',
+  },
+
+  // TV Rodopi (Komotini) - crystalweb CDN
+  'TVRodopi.gr': {
+    kind: 'hls',
+    url: 'https://fr.crystalweb.net:1936/tvrodopi/tvrodopi/playlist.m3u8',
+    label: 'TV Rodopi live',
   },
 };
 
