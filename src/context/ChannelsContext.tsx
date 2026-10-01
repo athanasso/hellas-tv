@@ -13,7 +13,7 @@ import {
   type ActiveGreekChannel,
 } from '@/lib/api';
 
-const CACHE_KEY = 'greek-tv:channels-v10';
+const CACHE_KEY = 'greek-tv:channels-v11';
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour (matches web revalidate)
 
 type CachePayload = {

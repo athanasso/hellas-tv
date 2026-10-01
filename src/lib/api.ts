@@ -48,9 +48,25 @@ const STREAMS_URL = 'https://iptv-org.github.io/api/streams.json';
 
 const CATALOG_COUNTRIES = new Set(['GR', 'CY']);
 
+const DEAD_CHANNEL_IDS = new Set([
+  'AeolosTV.gr',
+  'AlfaSport.cy',
+  'ART.gr',
+  'ARTTV.gr',
+  'DELTATV.gr',
+  'DionTV.gr',
+  'EpirusTV1.gr',
+  'FarosTV2.gr',
+  'MesogeiosTV.gr',
+  'Telekriti.gr',
+  'ThrakiNetTV.gr',
+  'VouliTV.cy',
+]);
+
 /**
  * Fetches Greek + Cypriot channels from iptv-org and joins available HLS streams,
  * official embeds, and high-quality logos from logos.json.
+ * Excludes channels with no active stream and dead streams.
  */
 export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
   const [channelsRes, streamsRes, logoMap] = await Promise.all([
@@ -67,7 +83,10 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
   const allStreams: Stream[] = await streamsRes.json();
 
   const catalogChannels = allChannels.filter(
-    (c) => CATALOG_COUNTRIES.has(c.country) && !c.closed,
+    (c) =>
+      CATALOG_COUNTRIES.has(c.country) &&
+      !c.closed &&
+      !DEAD_CHANNEL_IDS.has(c.id),
   );
 
   const streamsByChannel = new Map<string, string[]>();
@@ -83,28 +102,30 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
     streamsByChannel.set(stream.channel, list);
   }
 
-  const channels: GreekChannel[] = catalogChannels.map((channel) => {
-    const urls = streamsByChannel.get(channel.id) ?? [];
-    const official = getOfficialPlayback(channel.id);
-    const embedUrl = official?.kind === 'embed' ? official.url : null;
-    const officialHls = official?.kind === 'hls' ? official.url : null;
-    const streamUrls = officialHls
-      ? [officialHls, ...urls.filter((u) => u !== officialHls)]
-      : urls;
-    const logo =
-      CURATED_LOGOS[channel.id]?.[0] ||
-      logoMap.get(channel.id) ||
-      channel.logo ||
-      '';
+  const channels: GreekChannel[] = catalogChannels
+    .map((channel) => {
+      const urls = streamsByChannel.get(channel.id) ?? [];
+      const official = getOfficialPlayback(channel.id);
+      const embedUrl = official?.kind === 'embed' ? official.url : null;
+      const officialHls = official?.kind === 'hls' ? official.url : null;
+      const streamUrls = officialHls
+        ? [officialHls, ...urls.filter((u) => u !== officialHls)]
+        : urls;
+      const logo =
+        CURATED_LOGOS[channel.id]?.[0] ||
+        logoMap.get(channel.id) ||
+        channel.logo ||
+        '';
 
-    return {
-      ...channel,
-      logo,
-      streamUrls,
-      streamUrl: streamUrls[0] ?? null,
-      embedUrl,
-    };
-  });
+      return {
+        ...channel,
+        logo,
+        streamUrls,
+        streamUrl: streamUrls[0] ?? null,
+        embedUrl,
+      };
+    })
+    .filter(hasLiveStream);
 
   return channels.sort((a, b) => {
     const aLive = hasLiveStream(a) ? 0 : 1;
