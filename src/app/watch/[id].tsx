@@ -21,7 +21,11 @@ import { ChannelSchedule } from '@/components/ChannelSchedule';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { getInitials, getChannelCategory, hasLiveStream } from '@/lib/api';
 import { logoCandidates } from '@/lib/logos';
-import { resolveWebsiteLive, getWebsiteFallbackUrl } from '@/lib/websiteLive';
+import {
+  resolveWebsiteLive,
+  getWebsiteFallbackUrl,
+  getCastBrowserUrl,
+} from '@/lib/websiteLive';
 import type { OfficialPlayback } from '@/lib/officialStreams';
 import { colors } from '@/theme/colors';
 
@@ -96,9 +100,14 @@ export default function WatchScreen() {
         {
           text: t('cast.openBrowser'),
           onPress: () => {
-            const targetUrl =
-              embedUrl || websiteFallback || channel.website || 'https://www.megatv.com/live';
-            Linking.openURL(targetUrl).catch(() => {});
+            Linking.openURL(
+              getCastBrowserUrl({
+                websiteFallback,
+                website: channel.website,
+                channelId: channel.id,
+                embedUrl,
+              }),
+            ).catch(() => {});
           },
         },
       ]
@@ -115,8 +124,6 @@ export default function WatchScreen() {
               <CastButton
                 size={22}
                 tintColor={colors.text}
-                disabled={!playbackUrl}
-                disabledReason={t('cast.notSupported')}
                 onPressOverride={!playbackUrl ? handleEmbedCastPress : undefined}
               />
               <Pressable

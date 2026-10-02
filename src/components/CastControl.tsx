@@ -44,6 +44,10 @@ export function CastButton({
 }: CastButtonProps) {
   const session = useCastSession();
   const isCasting = Boolean(session);
+  // Guided embed fallback: look available, but skip native Cast (no HLS to load)
+  const guided = Boolean(onPressOverride);
+  const lookDisabled = disabled && !guided;
+  const showNative = !disabled && !guided;
 
   const handlePress = async () => {
     if (onPressOverride) {
@@ -78,23 +82,23 @@ export function CastButton({
       style={[
         styles.castBtnWrap,
         { width: size + 6, height: size + 6 },
-        disabled && { opacity: 0.4 },
+        lookDisabled && { opacity: 0.4 },
         style,
       ]}
     >
       <Ionicons
-        name={isCasting && !disabled ? 'tv' : 'tv-outline'}
+        name={isCasting && !lookDisabled ? 'tv' : 'tv-outline'}
         size={size}
-        color={disabled ? colors.textMuted : isCasting ? colors.primary : tintColor}
+        color={lookDisabled ? colors.textMuted : isCasting ? colors.primary : tintColor}
       />
       {/* Underlying native Cast Button for native framework registration & iOS permission prompt */}
-      {!disabled && (
+      {showNative && (
         <RNGCastButton
           style={[StyleSheet.absoluteFill, { opacity: 0.01 }]}
           tintColor={tintColor}
         />
       )}
-      {isCasting && !disabled && <View style={styles.activeDot} />}
+      {isCasting && !lookDisabled && <View style={styles.activeDot} />}
     </Pressable>
   );
 }
@@ -117,6 +121,10 @@ export function CastBarButton({
   const session = useCastSession();
   const device = useCastDevice();
   const isCasting = Boolean(session);
+  // Guided embed fallback: look available, but skip native Cast (no HLS to load)
+  const guided = Boolean(onPressOverride);
+  const lookDisabled = disabled && !guided;
+  const showNative = !disabled && !guided;
 
   const handlePress = async () => {
     if (onPressOverride) {
@@ -141,27 +149,27 @@ export function CastBarButton({
       onPress={handlePress}
       style={[
         styles.castBarBtn,
-        isCasting && !disabled && styles.castBarBtnActive,
-        disabled && { opacity: 0.45, borderColor: colors.border },
+        isCasting && !lookDisabled && styles.castBarBtnActive,
+        lookDisabled && { opacity: 0.45, borderColor: colors.border },
         style,
       ]}
     >
       <Ionicons
-        name={isCasting && !disabled ? 'tv' : 'tv-outline'}
+        name={isCasting && !lookDisabled ? 'tv' : 'tv-outline'}
         size={14}
-        color={disabled ? colors.textMuted : isCasting ? colors.white : colors.primary}
+        color={lookDisabled ? colors.textMuted : isCasting ? colors.white : colors.primary}
       />
       <Text
         style={[
           styles.castBarText,
-          isCasting && !disabled && styles.castBarTextActive,
-          disabled && { color: colors.textMuted },
+          isCasting && !lookDisabled && styles.castBarTextActive,
+          lookDisabled && { color: colors.textMuted },
         ]}
         numberOfLines={1}
       >
-        {isCasting && !disabled ? deviceName : 'Chromecast'}
+        {isCasting && !lookDisabled ? deviceName : 'Chromecast'}
       </Text>
-      {!disabled && (
+      {showNative && (
         <RNGCastButton
           style={[StyleSheet.absoluteFill, { opacity: 0.01 }]}
           tintColor={colors.primary}

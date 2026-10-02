@@ -45,6 +45,7 @@ const ERT_CHANNEL_PAGES: Record<string, string> = {
 
 const VERIFIED_CHANNEL_PAGES: Record<string, string> = {
   ...ERT_CHANNEL_PAGES,
+  'MegaChannel.gr': 'https://www.megatv.com/live/',
   'ANT1Cyprus.cy': 'https://www.ant1live.com/live-stream',
   'AlphaTVCyprus.cy': 'https://www.alphacyprus.com.cy/live',
   'OmegaChannel.cy': 'https://omegatv.com.cy/live/',
@@ -55,6 +56,25 @@ const VERIFIED_CHANNEL_PAGES: Record<string, string> = {
   'OneChannel.gr': 'https://1channel.gr/live/',
   'NaftemporikiTV.gr': 'https://www.naftemporiki.gr/naftemporikitv/',
 };
+
+/**
+ * URL to open in Chrome for tab-cast / screen-mirroring help.
+ * Prefer the broadcaster live page over a raw embed player (e.g. Vindral).
+ */
+export function getCastBrowserUrl(opts: {
+  websiteFallback?: string | null;
+  website?: string | null;
+  channelId?: string | null;
+  embedUrl?: string | null;
+}): string {
+  return (
+    opts.websiteFallback ||
+    getWebsiteFallbackUrl(opts.website, opts.channelId) ||
+    (opts.website?.startsWith('http') ? opts.website : null) ||
+    opts.embedUrl ||
+    'https://www.megatv.com/live'
+  );
+}
 
 /** Best-effort live page URL for WebView fallback inside the player. */
 export function getWebsiteFallbackUrl(

@@ -14,6 +14,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { CastPlayerOverlay, CastBarButton } from '@/components/CastControl';
 import { useLanguage } from '@/context/LanguageContext';
+import { getCastBrowserUrl } from '@/lib/websiteLive';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -79,9 +80,9 @@ export function LivePlayer({
         {
           text: t('cast.openBrowser'),
           onPress: () => {
-            const targetUrl =
-              embedUrl || websiteFallback || 'https://www.megatv.com/live';
-            Linking.openURL(targetUrl).catch(() => {});
+            Linking.openURL(
+              getCastBrowserUrl({ websiteFallback, embedUrl }),
+            ).catch(() => {});
           },
         },
       ]
@@ -149,8 +150,6 @@ export function LivePlayer({
         ) : <View />}
 
         <CastBarButton
-          disabled={!canHls}
-          disabledReason={t('cast.notSupported')}
           onPressOverride={!canHls ? handleEmbedCastPress : undefined}
         />
       </View>
