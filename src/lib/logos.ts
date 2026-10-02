@@ -31,13 +31,35 @@ function scoreLogo(logo: LogoRecord): number {
   return inUse + area + formatBonus + shapeBonus;
 }
 
+const EXTRA_LOGO_CHANNELS = new Set([
+  'EuronewsGreek.fr',
+  'EuronewsEnglish.fr',
+  'DW.de',
+  'TV5MondeEurope.fr',
+  'BBCNews.uk',
+  'MontrealGreekTV.ca',
+  'MoonbugKids.uk',
+  'MrBeanAnimated.uk',
+  'TRTCocuk.tr',
+  'AfarinTV.iq',
+  'KissKissTV.it',
+  'ERTSports4.gr',
+  'ERTSports5.gr',
+]);
+
 /** Pick the best logo URL per channel id from iptv-org logos.json */
 export function buildLogoMap(logos: LogoRecord[]): Map<string, string> {
   const best = new Map<string, { url: string; score: number }>();
 
   for (const logo of logos) {
     if (!logo.channel || !logo.url) continue;
-    if (!logo.channel.endsWith('.gr') && !logo.channel.endsWith('.cy')) continue;
+    if (
+      !logo.channel.endsWith('.gr') &&
+      !logo.channel.endsWith('.cy') &&
+      !EXTRA_LOGO_CHANNELS.has(logo.channel)
+    ) {
+      continue;
+    }
     const score = scoreLogo(logo);
     const prev = best.get(logo.channel);
     if (!prev || score > prev.score) {
@@ -169,6 +191,15 @@ export const CURATED_LOGOS: Record<string, string[]> = {
   'ERTSports2.gr': [
     'https://i.imgur.com/b2SNQPi.png',
   ],
+  'ERTSports3.gr': [
+    'https://i.imgur.com/b2SNQPi.png',
+  ],
+  'ERTSports4.gr': [
+    'https://i.imgur.com/EsczO2H.png',
+  ],
+  'ERTSports5.gr': [
+    'https://i.imgur.com/EsczO2H.png',
+  ],
   'ERTKids.gr': [
     'https://csr.ert.gr/wp-content/uploads/2024/04/%CE%95%CE%A1%CE%A4-kids.png',
   ],
@@ -223,8 +254,16 @@ export const CURATED_LOGOS: Record<string, string[]> = {
     'https://www.megatv.com/wp-content/themes/whsk_newmegatv_2025/assets/images/mega-news-hover.png',
     'https://i.imgur.com/gKzBfcm.png',
   ],
-  'ERTSports4.gr': [
-    'https://i.imgur.com/EsczO2H.png',
+  'EuronewsEnglish.fr': [
+    'https://i.imgur.com/g7s60c1.png',
+    'https://i.imgur.com/8t9mdg9.png',
+  ],
+  'EuronewsGreek.fr': [
+    'https://i.imgur.com/g7s60c1.png',
+    'https://i.imgur.com/8t9mdg9.png',
+  ],
+  'MrBeanAnimated.uk': [
+    'https://i.imgur.com/5RZ78WP.png',
   ],
 };
 

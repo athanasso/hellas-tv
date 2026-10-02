@@ -25,7 +25,7 @@ type Props = {
   emptyMessage?: string;
 };
 
-const SPECIAL = ['All', 'National', 'Regional', 'Cyprus'] as const;
+const SPECIAL = ['All', 'National', 'Regional', 'Cyprus', 'International'] as const;
 
 export function ChannelGrid({
   channels,
@@ -58,6 +58,7 @@ export function ChannelGrid({
       if (category === 'National') return isNationalChannel(channel.id);
       if (category === 'Regional') return channel.country === 'GR' && !isNationalChannel(channel.id);
       if (category === 'Cyprus') return channel.country === 'CY';
+      if (category === 'International') return channel.country !== 'GR' && channel.country !== 'CY';
       return getChannelCategory(channel) === category;
     });
   }, [channels, query, category]);

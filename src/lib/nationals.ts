@@ -60,7 +60,8 @@ export const POPULARITY_RANK: Record<string, number> = {
   'ERTSports2.gr': 23,
   'ERTSports3.gr': 24,
   'ERTSports4.gr': 25,
-  'MegaNews.gr': 26,
+  'ERTSports5.gr': 26,
+  'MegaNews.gr': 27,
 
   // Cyprus Major Broadcasters
   'RIK1.cy': 30,

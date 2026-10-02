@@ -89,6 +89,11 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports4/default/index.m3u8',
     label: 'ERT Sports 4 live',
   },
+  'ERTSports5.gr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports5/default/index.m3u8',
+    label: 'ERT Sports 5 live',
+  },
   'ERTKids.gr': {
     kind: 'hls',
     url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTKids/default/index.m3u8',
@@ -245,6 +250,83 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     kind: 'hls',
     url: 'https://fr.crystalweb.net:1936/tvrodopi/tvrodopi/playlist.m3u8',
     label: 'TV Rodopi live',
+  },
+
+  // Euronews Greek
+  'EuronewsGreek.fr': {
+    kind: 'hls',
+    url: 'https://cdn-euronews.akamaized.net/live/eds/euronews-el/25068/index.m3u8',
+    label: 'Euronews Greek live',
+  },
+
+  // Euronews English
+  'EuronewsEnglish.fr': {
+    kind: 'hls',
+    url: 'https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8',
+    label: 'Euronews English live',
+  },
+
+  // DW (Deutsche Welle)
+  'DW.de': {
+    kind: 'hls',
+    url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8',
+    label: 'DW live',
+  },
+
+  // TV5 Monde Europe (via ERT Broadpeak feed)
+  'TV5MondeEurope.fr': {
+    kind: 'hls',
+    url: 'https://ert-ucdn.broadpeak-aas.com/bpk-tv/TV5/default/index.m3u8',
+    label: 'TV5 Monde live',
+  },
+
+  // BBC News
+  'BBCNews.uk': {
+    kind: 'hls',
+    url: 'https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8',
+    label: 'BBC News live',
+  },
+
+  // Montreal Greek TV (Canada diaspora)
+  'MontrealGreekTV.ca': {
+    kind: 'hls',
+    url: 'http://live.greektv.ca/hls1/greektv.m3u8',
+    label: 'Montreal Greek TV live',
+  },
+
+  // Moonbug Kids
+  'MoonbugKids.uk': {
+    kind: 'hls',
+    url: 'https://moonbug-rokuus.amagi.tv/playlist.m3u8',
+    label: 'Moonbug Kids live',
+  },
+
+  // Mr Bean Animated
+  'MrBeanAnimated.uk': {
+    kind: 'hls',
+    url: 'https://amg00627-amg00627c28-rakuten-uk-3984.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanukcc-rakutenuk/playlist.m3u8',
+    label: 'Mr Bean live',
+  },
+
+  // TRT Çocuk
+  'TRTCocuk.tr': {
+    kind: 'hls',
+    url: 'https://tv-trtcocuk.medya.trt.com.tr/master.m3u8',
+    label: 'TRT Çocuk live',
+  },
+
+  // Afarin TV
+  'AfarinTV.iq': {
+    kind: 'hls',
+    url: 'https://65f16f0fdfc51.streamlock.net/afarinTV/livestream/playlist.m3u8',
+    label: 'Afarin TV live',
+  },
+
+  // Kiss TV
+  'KissKissTV.it': {
+    kind: 'hls',
+    url: 'https://58f12ffd2447a.streamlock.net/KKMulti/livestream/playlist.m3u8',
+    label: 'Kiss TV live',
   },
 };
 

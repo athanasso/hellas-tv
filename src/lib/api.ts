@@ -48,6 +48,63 @@ const STREAMS_URL = 'https://iptv-org.github.io/api/streams.json';
 
 const CATALOG_COUNTRIES = new Set(['GR', 'CY']);
 
+export const EXTRA_ALLOWED_CHANNEL_IDS = new Set([
+  'EuronewsGreek.fr',
+  'EuronewsEnglish.fr',
+  'DW.de',
+  'TV5MondeEurope.fr',
+  'BBCNews.uk',
+  'MontrealGreekTV.ca',
+  'MoonbugKids.uk',
+  'MrBeanAnimated.uk',
+  'TRTCocuk.tr',
+  'AfarinTV.iq',
+  'KissKissTV.it',
+  'ERTSports4.gr',
+  'ERTSports5.gr',
+]);
+
+const SYNTHETIC_CHANNELS: Channel[] = [
+  {
+    id: 'ERTSports4.gr',
+    name: 'ERT Sports 4',
+    alt_names: ['ΕΡΤ Sports 4'],
+    network: 'ERT',
+    owners: ['Hellenic Broadcasting Corporation'],
+    country: 'GR',
+    subdivision: 'Attica',
+    city: 'Athens',
+    broadcast_area: ['gr'],
+    languages: ['ell'],
+    categories: ['sports'],
+    is_nsfw: false,
+    launched: '2020-01-01',
+    closed: '',
+    replaced_by: '',
+    website: 'https://www.ertflix.gr',
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/ERT_Sports_logo.svg',
+  },
+  {
+    id: 'ERTSports5.gr',
+    name: 'ERT Sports 5',
+    alt_names: ['ΕΡΤ Sports 5'],
+    network: 'ERT',
+    owners: ['Hellenic Broadcasting Corporation'],
+    country: 'GR',
+    subdivision: 'Attica',
+    city: 'Athens',
+    broadcast_area: ['gr'],
+    languages: ['ell'],
+    categories: ['sports'],
+    is_nsfw: false,
+    launched: '2020-01-01',
+    closed: '',
+    replaced_by: '',
+    website: 'https://www.ertflix.gr',
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/ERT_Sports_logo.svg',
+  },
+];
+
 const DEAD_CHANNEL_IDS = new Set([
   'AeolosTV.gr',
   'AlfaSport.cy',
@@ -64,8 +121,8 @@ const DEAD_CHANNEL_IDS = new Set([
 ]);
 
 /**
- * Fetches Greek + Cypriot channels from iptv-org and joins available HLS streams,
- * official embeds, and high-quality logos from logos.json.
+ * Fetches Greek + Cypriot + verified diaspora/international channels from iptv-org
+ * and joins available HLS streams, official embeds, and high-quality logos from logos.json.
  * Excludes channels with no active stream and dead streams.
  */
 export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
@@ -82,9 +139,11 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
   const allChannels: Channel[] = await channelsRes.json();
   const allStreams: Stream[] = await streamsRes.json();
 
-  const catalogChannels = allChannels.filter(
+  const combinedCatalog: Channel[] = [...allChannels, ...SYNTHETIC_CHANNELS];
+
+  const catalogChannels = combinedCatalog.filter(
     (c) =>
-      CATALOG_COUNTRIES.has(c.country) &&
+      (CATALOG_COUNTRIES.has(c.country) || EXTRA_ALLOWED_CHANNEL_IDS.has(c.id)) &&
       !c.closed &&
       !DEAD_CHANNEL_IDS.has(c.id),
   );
@@ -137,7 +196,11 @@ export async function fetchActiveGreekChannels(): Promise<GreekChannel[]> {
     if (aRank !== bRank) return aRank - bRank;
 
     if (a.country !== b.country) {
-      return a.country === 'GR' ? -1 : 1;
+      if (a.country === 'GR') return -1;
+      if (b.country === 'GR') return 1;
+      if (a.country === 'CY') return -1;
+      if (b.country === 'CY') return 1;
+      return a.country.localeCompare(b.country);
     }
     return a.name.localeCompare(b.name, 'el');
   });
@@ -164,11 +227,23 @@ export const CATEGORY_OVERRIDES: Record<string, string> = {
   'SigmaTV.cy': 'general', // Cyprus major commercial network (was empty)
   'ERTKids.gr': 'kids', // Children's programming
   'ERTSports4.gr': 'sports', // ERT Sports 4
+  'ERTSports5.gr': 'sports', // ERT Sports 5
   'AlertTV.gr': 'news', // News & talk
   'DELTATV.gr': 'news', // Regional Thrace / Evros news
   'CenterTV.gr': 'general', // Regional Eastern Macedonia
   'LychnosTV.gr': 'religious', // Religious / cultural
   'MegaNews.gr': 'news', // 24/7 Digital News
+  'EuronewsGreek.fr': 'news', // Euronews Greek
+  'EuronewsEnglish.fr': 'news', // Euronews English
+  'DW.de': 'news', // Deutsche Welle
+  'TV5MondeEurope.fr': 'general', // TV5 Monde Europe
+  'BBCNews.uk': 'news', // BBC News
+  'MontrealGreekTV.ca': 'general', // Canada Greek diaspora
+  'MoonbugKids.uk': 'kids', // Moonbug Kids
+  'MrBeanAnimated.uk': 'kids', // Mr Bean Animated
+  'TRTCocuk.tr': 'kids', // TRT Çocuk
+  'AfarinTV.iq': 'kids', // Afarin TV
+  'KissKissTV.it': 'music', // Kiss TV
 };
 
 export function getChannelCategory(channel: Channel): string {
