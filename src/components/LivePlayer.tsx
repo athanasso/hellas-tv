@@ -3,6 +3,8 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +12,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
+import { CastPlayerOverlay, CastBarButton } from '@/components/CastControl';
 import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
@@ -20,11 +23,21 @@ type Props = {
   embedUrl?: string | null;
   /** Always-available website fallback (channel site /live) */
   websiteFallback?: string | null;
+  /** Channel display name */
+  title?: string;
+  /** Channel logo URL */
+  logo?: string | null;
 };
 
 type Mode = 'hls' | 'web';
 
-export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
+export function LivePlayer({
+  url,
+  embedUrl,
+  websiteFallback,
+  title,
+  logo,
+}: Props) {
   const { t } = useLanguage();
   const canHls = Boolean(url);
   // Channels with direct streams use native playback; only offer web if a dedicated embedUrl exists.
@@ -57,10 +70,33 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
     );
   }
 
+  const handleEmbedCastPress = () => {
+    Alert.alert(
+      title ? `${title} · Chromecast` : 'Chromecast',
+      t('cast.embedHelpBody'),
+      [
+        { text: 'OK', style: 'cancel' },
+        {
+          text: t('cast.openBrowser'),
+          onPress: () => {
+            const targetUrl =
+              embedUrl || websiteFallback || 'https://www.megatv.com/live';
+            Linking.openURL(targetUrl).catch(() => {});
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <View style={styles.root}>
       {mode === 'hls' && url ? (
-        <HlsPlayer url={url} onError={() => setHlsFailed(true)} />
+        <HlsPlayer
+          url={url}
+          onError={() => setHlsFailed(true)}
+          title={title}
+          logo={logo}
+        />
       ) : canWeb ? (
         <WebFallbackPlayer
           url={embedUrl || websiteFallback || null}
@@ -73,43 +109,51 @@ export function LivePlayer({ url, embedUrl, websiteFallback }: Props) {
         </View>
       )}
 
-      {canHls && canWeb && (
-        <View style={styles.modeBar}>
-          <Pressable
-            onPress={() => {
-              setHlsFailed(false);
-              setMode('hls');
-            }}
-            style={[styles.modeBtn, mode === 'hls' && styles.modeBtnActive]}
-          >
-            <Ionicons
-              name="play-circle"
-              size={14}
-              color={mode === 'hls' ? colors.white : colors.textMuted}
-            />
-            <Text
-              style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
+      <View style={styles.controlRow}>
+        {canHls && canWeb ? (
+          <View style={styles.modeBar}>
+            <Pressable
+              onPress={() => {
+                setHlsFailed(false);
+                setMode('hls');
+              }}
+              style={[styles.modeBtn, mode === 'hls' && styles.modeBtnActive]}
             >
-              {t('player.modeStream')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setMode('web')}
-            style={[styles.modeBtn, mode === 'web' && styles.modeBtnActive]}
-          >
-            <Ionicons
-              name="globe"
-              size={14}
-              color={mode === 'web' ? colors.white : colors.textMuted}
-            />
-            <Text
-              style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
+              <Ionicons
+                name="play-circle"
+                size={14}
+                color={mode === 'hls' ? colors.white : colors.textMuted}
+              />
+              <Text
+                style={[styles.modeText, mode === 'hls' && styles.modeTextActive]}
+              >
+                {t('player.modeStream')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setMode('web')}
+              style={[styles.modeBtn, mode === 'web' && styles.modeBtnActive]}
             >
-              {t('player.modeWeb')}
-            </Text>
-          </Pressable>
-        </View>
-      )}
+              <Ionicons
+                name="globe"
+                size={14}
+                color={mode === 'web' ? colors.white : colors.textMuted}
+              />
+              <Text
+                style={[styles.modeText, mode === 'web' && styles.modeTextActive]}
+              >
+                {t('player.modeWeb')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : <View />}
+
+        <CastBarButton
+          disabled={!canHls}
+          disabledReason={t('cast.notSupported')}
+          onPressOverride={!canHls ? handleEmbedCastPress : undefined}
+        />
+      </View>
     </View>
   );
 }
@@ -421,11 +465,16 @@ function WebFallbackPlayer({
 function HlsPlayer({
   url,
   onError,
+  title,
+  logo,
 }: {
   url: string;
   onError: () => void;
+  title?: string;
+  logo?: string | null;
 }) {
   const { t } = useLanguage();
+  const [isCasting, setIsCasting] = useState(false);
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.play();
@@ -434,6 +483,19 @@ function HlsPlayer({
   const { status, error } = useEvent(player, 'statusChange', {
     status: player.status,
   });
+
+  // Pause local player when casting to TV, resume when disconnected
+  useEffect(() => {
+    if (isCasting) {
+      try {
+        player.pause();
+      } catch {}
+    } else {
+      try {
+        player.play();
+      } catch {}
+    }
+  }, [isCasting, player]);
 
   const lastUrlRef = useRef(url);
   useEffect(() => {
@@ -500,7 +562,7 @@ function HlsPlayer({
         contentFit="contain"
         nativeControls
       />
-      {!hasStarted && status === 'loading' && (
+      {!hasStarted && status === 'loading' && !isCasting && (
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, styles.loadingOverlay]}
@@ -509,6 +571,12 @@ function HlsPlayer({
           <Text style={styles.loadingText}>{t('player.connecting')}</Text>
         </View>
       )}
+      <CastPlayerOverlay
+        url={url}
+        title={title}
+        logo={logo}
+        onCastActiveChange={setIsCasting}
+      />
     </View>
   );
 }
@@ -539,6 +607,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     backgroundColor: '#000',
+  },
+  controlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   modeBar: {
     flexDirection: 'row',

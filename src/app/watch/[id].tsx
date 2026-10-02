@@ -3,6 +3,7 @@ import { useLocalSearchParams, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import { useChannels } from '@/context/ChannelsContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { LivePlayer } from '@/components/LivePlayer';
+import { CastButton } from '@/components/CastControl';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { ChannelSchedule } from '@/components/ChannelSchedule';
 import { LoadingScreen } from '@/components/LoadingScreen';
@@ -85,23 +87,50 @@ export default function WatchScreen() {
     hasLiveStream(channel) ||
     Boolean(playbackUrl || embedUrl || websiteFallback);
 
+  const handleEmbedCastPress = () => {
+    Alert.alert(
+      channel ? `${channel.name} · Chromecast` : 'Chromecast',
+      t('cast.embedHelpBody'),
+      [
+        { text: 'OK', style: 'cancel' },
+        {
+          text: t('cast.openBrowser'),
+          onPress: () => {
+            const targetUrl =
+              embedUrl || websiteFallback || channel.website || 'https://www.megatv.com/live';
+            Linking.openURL(targetUrl).catch(() => {});
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <>
       <Stack.Screen
         options={{
           title: channel.name,
           headerRight: () => (
-            <Pressable
-              onPress={() => toggleFavorite(channel.id)}
-              hitSlop={12}
-              style={{ marginRight: 4 }}
-            >
-              <Ionicons
-                name={fav ? 'heart' : 'heart-outline'}
+            <View style={styles.headerRight}>
+              <CastButton
                 size={22}
-                color={fav ? colors.live : colors.text}
+                tintColor={colors.text}
+                disabled={!playbackUrl}
+                disabledReason={t('cast.notSupported')}
+                onPressOverride={!playbackUrl ? handleEmbedCastPress : undefined}
               />
-            </Pressable>
+              <Pressable
+                onPress={() => toggleFavorite(channel.id)}
+                hitSlop={12}
+                style={{ marginRight: 4 }}
+              >
+                <Ionicons
+                  name={fav ? 'heart' : 'heart-outline'}
+                  size={22}
+                  color={fav ? colors.live : colors.text}
+                />
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -119,6 +148,8 @@ export default function WatchScreen() {
             url={playbackUrl}
             embedUrl={embedUrl}
             websiteFallback={websiteFallback}
+            title={channel.name}
+            logo={Array.isArray(logo) ? logo[0] : (typeof logo === 'string' ? logo : undefined)}
           />
         )}
 
@@ -357,5 +388,10 @@ const styles = StyleSheet.create({
   missingBody: {
     color: colors.textMuted,
     textAlign: 'center',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
 });

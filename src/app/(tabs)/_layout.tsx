@@ -2,7 +2,9 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '@/context/LanguageContext';
+import { View } from 'react-native';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { CastButton } from '@/components/CastControl';
 import { colors } from '@/theme/colors';
 
 export default function TabsLayout() {
@@ -17,7 +19,12 @@ export default function TabsLayout() {
         headerTintColor: colors.text,
         headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         headerShadowVisible: false,
-        headerRight: () => <LanguageToggle />,
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 16 }}>
+            <CastButton size={22} tintColor={colors.text} />
+            <LanguageToggle />
+          </View>
+        ),
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,

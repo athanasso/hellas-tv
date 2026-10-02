@@ -121,6 +121,16 @@ const TRANSLATIONS = {
     'player.webUnavailableBody': 'Δεν ήταν δυνατή η φόρτωση του ιστότοπου στο πρόγραμμα αναπαραγωγής.',
     'player.unavailable': 'Μη διαθέσιμη αναπαραγωγή',
 
+    // Cast
+    'cast.castingTo': 'Μετάδοση σε',
+    'cast.connected': 'Συνδέθηκε',
+    'cast.disconnect': 'Διακοπή μετάδοσης',
+    'cast.play': 'Αναπαραγωγή',
+    'cast.pause': 'Παύση',
+    'cast.notSupported': 'Η μετάδοση υποστηρίζεται μόνο σε απευθείας ροή',
+    'cast.embedHelpBody': 'Το συγκεκριμένο κανάλι χρησιμοποιεί ειδικό web player (Vindral/DRM) χωρίς απευθείας ροή HLS.\n\nΓια προβολή στην τηλεόραση:\n• Ανοίξτε στο Google Chrome και επιλέξτε Μετάδοση (Cast)\n• Ή χρησιμοποιήστε την Κοινή χρήση οθόνης (Screen Mirroring / Smart View) του κινητού.',
+    'cast.openBrowser': 'Άνοιγμα σε Browser',
+
     // Schedule / EPG
     'epg.title': 'Πρόγραμμα',
     'epg.today': 'Σήμερα',
@@ -249,6 +259,16 @@ const TRANSLATIONS = {
     'player.webUnavailable': 'Website unavailable',
     'player.webUnavailableBody': 'The channel website could not be loaded inside the player.',
     'player.unavailable': 'Playback unavailable',
+
+    // Cast
+    'cast.castingTo': 'Casting to',
+    'cast.connected': 'Connected',
+    'cast.disconnect': 'Stop Casting',
+    'cast.play': 'Play',
+    'cast.pause': 'Pause',
+    'cast.notSupported': 'Chromecast is only supported on direct live streams',
+    'cast.embedHelpBody': 'This channel uses a proprietary web player (Vindral/DRM) without a direct HLS stream.\n\nTo watch on TV:\n• Open in Chrome browser and use Chrome Cast\n• Or use your device Screen Mirroring / Smart View',
+    'cast.openBrowser': 'Open in Browser',
 
     // Schedule / EPG
     'epg.title': 'Schedule',
