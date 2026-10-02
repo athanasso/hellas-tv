@@ -1,17 +1,31 @@
 {
   "expo": {
-    "name": "Hellas/Cyprus",
+    "name": "Hellas TV",
     "slug": "hellas-cyprus",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "hellascyprus",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#002168"
+    },
     "experiments": {
       "typedRoutes": true
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#002168",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
       [
         "expo-video",
         {
@@ -39,7 +53,7 @@
     "android": {
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
-        "backgroundColor": "#0A3D73",
+        "backgroundColor": "#002168",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

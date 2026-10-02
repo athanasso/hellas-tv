@@ -1,9 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { ChannelsProvider } from '@/context/ChannelsContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { colors } from '@/theme/colors';
+
+SplashScreen.setOptions({
+  duration: 400,
+  fade: true,
+});
 
 export default function RootLayout() {
   return (
