@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
@@ -31,10 +32,12 @@ export default function RecordingsScreen() {
     deleteRecording,
     renameRecording,
     shareRecording,
+    saveRecordingToLocal,
   } = useRecordings();
 
   const [filter, setFilter] = useState<FilterType>('all');
   const [playingItem, setPlayingItem] = useState<RecordingItem | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<RecordingItem | null>(null);
   const [newTitle, setNewTitle] = useState('');
 
@@ -66,6 +69,28 @@ export default function RecordingsScreen() {
         undefined,
         'danger',
       );
+    }
+  };
+
+  const handleSaveLocal = async (item: RecordingItem) => {
+    if (savingId) return;
+    setSavingId(item.id);
+    try {
+      const res = await saveRecordingToLocal(item.id);
+      if (res.success) {
+        showAlert(t('rec.saveLocal'), t('rec.savedLocalSuccess'), undefined, 'info');
+      } else if (res.message && res.message !== 'Permission denied') {
+        showAlert(t('rec.saveLocal'), res.message, undefined, 'danger');
+      }
+    } catch (e) {
+      showAlert(
+        t('rec.saveLocal'),
+        e instanceof Error ? e.message : 'Could not save recording',
+        undefined,
+        'danger'
+      );
+    } finally {
+      setSavingId(null);
     }
   };
 
@@ -215,6 +240,18 @@ export default function RecordingsScreen() {
                 </Pressable>
                 <Pressable
                   style={styles.actionBtn}
+                  onPress={() => handleSaveLocal(item)}
+                  disabled={savingId === item.id}
+                  hitSlop={6}
+                >
+                  {savingId === item.id ? (
+                    <ActivityIndicator size="small" color={colors.accent} />
+                  ) : (
+                    <Ionicons name="download-outline" size={19} color={colors.text} />
+                  )}
+                </Pressable>
+                <Pressable
+                  style={styles.actionBtn}
                   onPress={() => startRename(item)}
                   hitSlop={6}
                 >
@@ -238,6 +275,9 @@ export default function RecordingsScreen() {
         <PlayerModal
           item={playingItem}
           onClose={() => setPlayingItem(null)}
+          onShare={() => handleShare(playingItem)}
+          onSaveLocal={() => handleSaveLocal(playingItem)}
+          isSaving={savingId === playingItem.id}
         />
       )}
 
@@ -284,9 +324,15 @@ export default function RecordingsScreen() {
 function PlayerModal({
   item,
   onClose,
+  onShare,
+  onSaveLocal,
+  isSaving,
 }: {
   item: RecordingItem;
   onClose: () => void;
+  onShare: () => void;
+  onSaveLocal: () => void;
+  isSaving?: boolean;
 }) {
   const { t } = useLanguage();
   const player = useVideoPlayer(item.fileUri, (p) => {
@@ -318,6 +364,21 @@ function PlayerModal({
               {item.channelName} · {formatDuration(item.durationSeconds)} · {formatBytes(item.sizeBytes)}
             </Text>
           </View>
+          <Pressable
+            onPress={onSaveLocal}
+            disabled={isSaving}
+            style={styles.closeBtn}
+            hitSlop={12}
+          >
+            {isSaving ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Ionicons name="download-outline" size={22} color={colors.white} />
+            )}
+          </Pressable>
+          <Pressable onPress={onShare} style={styles.closeBtn} hitSlop={12}>
+            <Ionicons name="share-outline" size={22} color={colors.white} />
+          </Pressable>
         </View>
 
         <View style={styles.playerBody}>

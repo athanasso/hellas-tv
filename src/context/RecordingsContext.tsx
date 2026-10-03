@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as MediaLibrary from 'expo-media-library';
+import * as LegacyMediaLibrary from 'expo-media-library/legacy';
+import { Platform } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -37,6 +40,7 @@ type RecordingsContextType = {
   deleteRecording: (id: string) => Promise<void>;
   renameRecording: (id: string, newTitle: string) => Promise<void>;
   shareRecording: (id: string) => Promise<void>;
+  saveRecordingToLocal: (id: string) => Promise<{ success: boolean; message?: string }>;
   getRecordingById: (id: string) => RecordingItem | undefined;
 };
 
@@ -238,6 +242,99 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
     [recordings, saveRecordings]
   );
 
+  const saveRecordingToLocal = useCallback(
+    async (id: string): Promise<{ success: boolean; message?: string }> => {
+      const item = recordings.find((r) => r.id === id);
+      if (!item) return { success: false, message: 'Recording not found' };
+
+      let targetUri = item.fileUri;
+      let mime = item.mimeType;
+
+      // Automatically remux older .ts recordings to .mp4 before saving
+      if (item.type === 'tv' && (item.fileUri.endsWith('.ts') || mime.includes('mp2t'))) {
+        try {
+          const mp4Uri = await remuxTsFileToMp4(item.fileUri);
+          if (mp4Uri.endsWith('.mp4')) {
+            targetUri = mp4Uri;
+            mime = 'video/mp4';
+            item.fileUri = mp4Uri;
+            item.mimeType = 'video/mp4';
+            await saveRecordings([...recordings]);
+          }
+        } catch (e) {
+          console.warn('[RecordingsContext] Remux before saveLocal failed:', e);
+        }
+      }
+
+      try {
+        if (item.type === 'tv') {
+          const { status } = await MediaLibrary.requestPermissionsAsync(true);
+          if (status === 'granted') {
+            let saved = false;
+            if (typeof MediaLibrary.Asset?.create === 'function') {
+              try {
+                await MediaLibrary.Asset.create(targetUri);
+                saved = true;
+              } catch (assetErr) {
+                console.warn('[RecordingsContext] MediaLibrary.Asset.create failed:', assetErr);
+              }
+            }
+            if (!saved) {
+              try {
+                await LegacyMediaLibrary.saveToLibraryAsync(targetUri);
+                saved = true;
+              } catch {
+                await LegacyMediaLibrary.createAssetAsync(targetUri);
+                saved = true;
+              }
+            }
+            return { success: true };
+          }
+        }
+
+        // For radio or fallback if MediaLibrary not granted / supported
+        if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
+          const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+          if (permissions.granted) {
+            const fileContent = await FileSystem.readAsStringAsync(targetUri, {
+              encoding: FileSystem.EncodingType.Base64,
+            });
+            const filename =
+              targetUri.split('/').pop() ||
+              `${item.title}.${item.type === 'radio' ? 'mp3' : 'mp4'}`;
+            const createdFileUri = await FileSystem.StorageAccessFramework.createFileAsync(
+              permissions.directoryUri,
+              filename,
+              mime || (item.type === 'radio' ? 'audio/mpeg' : 'video/mp4')
+            );
+            await FileSystem.writeAsStringAsync(createdFileUri, fileContent, {
+              encoding: FileSystem.EncodingType.Base64,
+            });
+            return { success: true };
+          }
+          return { success: false, message: 'Permission denied' };
+        }
+
+        // iOS fallback for audio or non-gallery files
+        const available = await Sharing.isAvailableAsync();
+        if (available) {
+          await Sharing.shareAsync(targetUri, {
+            dialogTitle: item.title,
+            mimeType: mime || (item.type === 'radio' ? 'audio/mpeg' : 'video/mp4'),
+            UTI: item.type === 'radio' ? 'public.mp3' : 'public.mpeg-4',
+          });
+          return { success: true };
+        }
+
+        return { success: false, message: 'Saving is not supported on this device' };
+      } catch (err: any) {
+        console.error('[RecordingsContext] saveRecordingToLocal error:', err);
+        return { success: false, message: err?.message || 'Failed to save recording locally' };
+      }
+    },
+    [recordings, saveRecordings]
+  );
+
   const getRecordingById = useCallback(
     (id: string) => recordings.find((r) => r.id === id),
     [recordings]
@@ -253,6 +350,7 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
       deleteRecording,
       renameRecording,
       shareRecording,
+      saveRecordingToLocal,
       getRecordingById,
     }),
     [
@@ -263,6 +361,7 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
       deleteRecording,
       renameRecording,
       shareRecording,
+      saveRecordingToLocal,
       getRecordingById,
     ]
   );

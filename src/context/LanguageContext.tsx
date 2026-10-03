@@ -65,6 +65,8 @@ const TRANSLATIONS = {
     'rec.emptyCapture': 'Δεν καταγράφηκε τίποτα. Η ροή μπορεί να αποκλείει λήψεις ή χρειάζεται μεγαλύτερη διάρκεια.',
     'rec.cancel': 'Άκυρο',
     'rec.save': 'Αποθήκευση',
+    'rec.saveLocal': 'Αποθήκευση στη συσκευή',
+    'rec.savedLocalSuccess': 'Η εγγραφή αποθηκεύτηκε στη συσκευή σας.',
     'rec.play': 'Αναπαραγωγή',
     'rec.total': '{count} εγγραφές · {size}',
 
@@ -229,6 +231,8 @@ const TRANSLATIONS = {
     'rec.emptyCapture': 'Nothing was captured. The stream may block downloads or needs a longer recording.',
     'rec.cancel': 'Cancel',
     'rec.save': 'Save',
+    'rec.saveLocal': 'Save to device',
+    'rec.savedLocalSuccess': 'Recording saved to your device.',
     'rec.play': 'Play',
     'rec.total': '{count} recordings · {size}',
 

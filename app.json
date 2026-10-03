@@ -40,12 +40,22 @@
           "receiverAppId": "CC1AD845"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Hellas TV to save your stream recordings to your device.",
+          "savePhotosPermission": "Allow Hellas TV to save your stream recordings to your device.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.athanasso.hellascyprustvradio",
       "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Allow Hellas TV to save recordings to your device.",
+        "NSPhotoLibraryAddUsageDescription": "Allow Hellas TV to save recordings to your Photos.",
         "UIBackgroundModes": [
           "audio"
         ]
