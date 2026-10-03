@@ -124,9 +124,22 @@ function resolveUrl(maybeRelative: string, base: string): string {
   }
 }
 
-function pickMediaPlaylist(masterText: string, masterUrl: string): string | null {
+type VariantInfo = {
+  bandwidth: number;
+  uri: string;
+  /** Soft hint from master tags / path (not always reliable) */
+  fmp4Hint: boolean;
+};
+
+function bandwidthScore(bw: number): number {
+  if (bw <= 0) return 0;
+  if (bw <= 3_500_000) return bw;
+  return 3_500_000 - (bw - 3_500_000) * 0.3;
+}
+
+function listVariants(masterText: string, masterUrl: string): VariantInfo[] {
   const lines = masterText.split(/\r?\n/);
-  const variants: Array<{ bandwidth: number; uri: string }> = [];
+  const variants: VariantInfo[] = [];
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -134,22 +147,57 @@ function pickMediaPlaylist(masterText: string, masterUrl: string): string | null
     const next = lines[i + 1]?.trim();
     if (!next || next.startsWith('#')) continue;
     const bw = parseInt(line.match(/BANDWIDTH=(\d+)/i)?.[1] || '0', 10);
-    variants.push({ bandwidth: bw, uri: resolveUrl(next, masterUrl) });
+    const uri = resolveUrl(next, masterUrl);
+    const hay = `${line} ${uri}`.toLowerCase();
+    const fmp4Hint = /fmp4|cmfv|cmfa|m4s|fragmented|iso-bmff|iso\.bmff/.test(hay);
+    variants.push({ bandwidth: bw, uri, fmp4Hint });
   }
 
+  return variants.sort((a, b) => {
+    const hint = (Number(b.fmp4Hint) - Number(a.fmp4Hint)) * 10_000_000;
+    return hint + (bandwidthScore(b.bandwidth) - bandwidthScore(a.bandwidth));
+  });
+}
+
+function isFmp4MediaPlaylist(text: string): boolean {
+  if (/#EXT-X-MAP:/i.test(text)) return true;
+  if (/\.m4s(\?|"|\s|$)/i.test(text)) return true;
+  // MPEG-TS segments
+  if (/\.ts(\?|"|\s|$)/i.test(text)) return false;
+  return false;
+}
+
+/**
+ * Prefer fMP4 media playlists (shareable .mp4) over MPEG-TS when the CDN offers both.
+ * Probes a few bandwidth-ranked variants; falls back to best available.
+ */
+async function resolvePreferredMediaPlaylist(
+  masterText: string,
+  masterUrl: string,
+  signal: AbortSignal,
+  referrer?: string,
+): Promise<string | null> {
+  const variants = listVariants(masterText, masterUrl);
   if (variants.length === 0) return null;
 
-  // Prefer ~1–3.5 Mbps for mobile disk / CPU; fall back to closest
-  const scored = [...variants].sort((a, b) => {
-    const score = (bw: number) => {
-      if (bw <= 0) return 0;
-      if (bw <= 3_500_000) return bw;
-      return 3_500_000 - (bw - 3_500_000) * 0.3;
-    };
-    return score(b.bandwidth) - score(a.bandwidth);
-  });
+  let fallback: string | null = variants[0].uri;
+  const toProbe = variants.slice(0, Math.min(variants.length, 6));
 
-  return scored[0].uri;
+  for (const v of toProbe) {
+    if (signal.aborted) break;
+    try {
+      const text = await fetchText(v.uri, signal, referrer);
+      if (!text.includes('#EXTINF')) continue;
+      fallback = v.uri;
+      if (isFmp4MediaPlaylist(text)) {
+        return v.uri;
+      }
+    } catch {
+      /* try next variant */
+    }
+  }
+
+  return fallback;
 }
 
 type ParsedSegment = {
@@ -338,7 +386,7 @@ export class StreamRecorderSession {
   private async runHlsRecording(): Promise<void> {
     let mediaPlaylistUrl = this.streamUrl;
 
-    // Resolve master → media playlist
+    // Resolve master → prefer fMP4 media playlist (shareable .mp4) when available
     try {
       const text = await fetchText(
         this.streamUrl,
@@ -346,7 +394,12 @@ export class StreamRecorderSession {
         this.referrer,
       );
       if (text.includes('#EXT-X-STREAM-INF')) {
-        const chosen = pickMediaPlaylist(text, this.streamUrl);
+        const chosen = await resolvePreferredMediaPlaylist(
+          text,
+          this.streamUrl,
+          this.abortController.signal,
+          this.referrer,
+        );
         if (chosen) mediaPlaylistUrl = chosen;
       }
     } catch (e) {
@@ -356,7 +409,9 @@ export class StreamRecorderSession {
     const downloaded = new Set<string>();
     let wroteInit = false;
     let container: 'ts' | 'mp4' | null = null;
+    let primedLiveEdge = false;
     let consecutiveEmpty = 0;
+    let segIndex = 0;
 
     while (!this.stopped && !this.abortController.signal.aborted) {
       try {
@@ -372,7 +427,7 @@ export class StreamRecorderSession {
         }
 
         // Decide container from init / first segment
-        if (!container) {
+        if (!container && (parsed.initUri || parsed.segments.length > 0)) {
           const sample = parsed.initUri || parsed.segments[0]?.uri || '';
           container =
             /\.m4s|\.mp4|init/i.test(sample) || Boolean(parsed.initUri) ? 'mp4' : 'ts';
@@ -380,8 +435,8 @@ export class StreamRecorderSession {
           this.mimeType = container === 'mp4' ? 'video/mp4' : 'video/mp2t';
         }
 
-        // fMP4 init segment once
-        if (parsed.initUri && !wroteInit) {
+        // fMP4 init segment once (needed even when skipping buffered media)
+        if (parsed.initUri && !wroteInit && this.fileUri) {
           const tmp = `${this.dirUri}init.bin`;
           const dl = await FileSystem.downloadAsync(parsed.initUri, tmp, {
             headers: requestHeaders(this.referrer),
@@ -393,6 +448,20 @@ export class StreamRecorderSession {
           }
         }
 
+        // First playlist snapshot = already-buffered history. Skip it so we
+        // only record from the live edge after the user taps Record.
+        if (!primedLiveEdge) {
+          if (parsed.segments.length > 0) {
+            for (const seg of parsed.segments) {
+              downloaded.add(seg.key);
+            }
+            primedLiveEdge = true;
+          }
+          consecutiveEmpty = 0;
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+
         let gotNew = false;
         for (const seg of parsed.segments) {
           if (this.stopped) break;
@@ -400,7 +469,7 @@ export class StreamRecorderSession {
           downloaded.add(seg.key);
           gotNew = true;
 
-          const tmp = `${this.dirUri}seg_${downloaded.size}.bin`;
+          const tmp = `${this.dirUri}seg_${++segIndex}.bin`;
           try {
             const dl = await FileSystem.downloadAsync(seg.uri, tmp, {
               headers: requestHeaders(this.referrer),
@@ -427,7 +496,8 @@ export class StreamRecorderSession {
         console.warn('[StreamRecorder] playlist poll error:', err);
       }
 
-      await new Promise((r) => setTimeout(r, 2000));
+      // Poll faster after prime so the first post-tap segment is caught quickly
+      await new Promise((r) => setTimeout(r, primedLiveEdge ? 1000 : 800));
     }
   }
 
