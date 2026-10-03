@@ -39,7 +39,8 @@
         {
           "receiverAppId": "CC1AD845"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "ios": {
       "supportsTablet": true,

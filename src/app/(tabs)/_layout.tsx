@@ -67,6 +67,16 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="recordings"
+        options={{
+          title: t('tab.recordings'),
+          headerTitle: t('header.recordings'),
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="videocam" size={size} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

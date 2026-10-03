@@ -13,6 +13,7 @@ import {
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { CastPlayerOverlay, CastBarButton } from '@/components/CastControl';
+import { RecordButton } from '@/components/RecordButton';
 import { useLanguage } from '@/context/LanguageContext';
 import { getCastBrowserUrl } from '@/lib/websiteLive';
 import { colors } from '@/theme/colors';
@@ -149,9 +150,20 @@ export function LivePlayer({
           </View>
         ) : <View />}
 
-        <CastBarButton
-          onPressOverride={!canHls ? handleEmbedCastPress : undefined}
-        />
+        <View style={styles.actionRow}>
+          <RecordButton
+            streamUrl={mode === 'hls' ? url : null}
+            channelName={title || 'TV Channel'}
+            channelLogo={logo}
+            type="tv"
+            disabled={mode !== 'hls'}
+            disabledReason={t('rec.notSupported')}
+            size="compact"
+          />
+          <CastBarButton
+            onPressOverride={!canHls ? handleEmbedCastPress : undefined}
+          />
+        </View>
       </View>
     </View>
   );
@@ -611,6 +623,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   modeBar: {

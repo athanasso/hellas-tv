@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ChannelLogo } from '@/components/ChannelLogo';
+import { RecordButton } from '@/components/RecordButton';
 import { getInitials } from '@/lib/api';
 import { radioIconCandidates } from '@/lib/logos';
 import { useLanguage } from '@/context/LanguageContext';
@@ -148,6 +149,17 @@ export default function ListenScreen() {
             </Pressable>
           )}
 
+          {!!url && (
+            <View style={styles.recordBox}>
+              <RecordButton
+                streamUrl={url}
+                channelName={name}
+                channelLogo={favicon}
+                type="radio"
+              />
+            </View>
+          )}
+
           {!!homepage && (
             <Pressable
               onPress={() => Linking.openURL(homepage)}
@@ -239,5 +251,9 @@ const styles = StyleSheet.create({
     color: colors.danger,
     textAlign: 'center',
     marginTop: 12,
+  },
+  recordBox: {
+    marginTop: 16,
+    alignItems: 'center',
   },
 });

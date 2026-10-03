@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { ChannelsProvider } from '@/context/ChannelsContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
+import { RecordingsProvider } from '@/context/RecordingsContext';
 import { colors } from '@/theme/colors';
 
 SplashScreen.setOptions({
@@ -16,7 +17,9 @@ export default function RootLayout() {
     <LanguageProvider>
       <ChannelsProvider>
         <FavoritesProvider>
-          <RootNavigator />
+          <RecordingsProvider>
+            <RootNavigator />
+          </RecordingsProvider>
         </FavoritesProvider>
       </ChannelsProvider>
     </LanguageProvider>

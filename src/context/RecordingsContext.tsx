@@ -1,0 +1,246 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system/legacy';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  StreamRecorderSession,
+  type ActiveRecording,
+  type RecordingItem,
+} from '@/lib/recorder';
+
+const STORAGE_KEY = 'greek-tv:recordings-v1';
+
+type RecordingsContextType = {
+  recordings: RecordingItem[];
+  isRecording: boolean;
+  activeRecording: ActiveRecording | null;
+  startRecording: (params: {
+    streamUrl: string;
+    title?: string;
+    channelId?: string;
+    channelName: string;
+    channelLogo?: string | null;
+    type: 'tv' | 'radio';
+  }) => Promise<void>;
+  stopRecording: () => Promise<RecordingItem | null>;
+  deleteRecording: (id: string) => Promise<void>;
+  renameRecording: (id: string, newTitle: string) => Promise<void>;
+  shareRecording: (id: string) => Promise<void>;
+  getRecordingById: (id: string) => RecordingItem | undefined;
+};
+
+const RecordingsContext = createContext<RecordingsContextType | null>(null);
+
+export function RecordingsProvider({ children }: { children: ReactNode }) {
+  const [recordings, setRecordings] = useState<RecordingItem[]>([]);
+  const [activeRecording, setActiveRecording] = useState<ActiveRecording | null>(null);
+  const sessionRef = useRef<StreamRecorderSession | null>(null);
+
+  // Load saved recordings on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as RecordingItem[];
+          if (Array.isArray(parsed)) {
+            // Verify file existence
+            const validated: RecordingItem[] = [];
+            for (const item of parsed) {
+              try {
+                const info = await FileSystem.getInfoAsync(item.fileUri);
+                if (info.exists) {
+                  validated.push(item);
+                }
+              } catch {
+                // Skip missing files
+              }
+            }
+            setRecordings(validated);
+          }
+        }
+      } catch (e) {
+        console.warn('[RecordingsContext] Load error:', e);
+      }
+    })();
+  }, []);
+
+  const saveRecordings = useCallback(async (items: RecordingItem[]) => {
+    setRecordings(items);
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {
+      console.warn('[RecordingsContext] Save error:', e);
+    }
+  }, []);
+
+  const startRecording = useCallback(
+    async (params: {
+      streamUrl: string;
+      title?: string;
+      channelId?: string;
+      channelName: string;
+      channelLogo?: string | null;
+      type: 'tv' | 'radio';
+    }) => {
+      if (sessionRef.current) {
+        await sessionRef.current.stop();
+        sessionRef.current = null;
+      }
+
+      const defaultTitle = `${params.channelName} · ${new Date().toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      })}`;
+
+      const session = new StreamRecorderSession({
+        streamUrl: params.streamUrl,
+        title: params.title || defaultTitle,
+        channelId: params.channelId,
+        channelName: params.channelName,
+        channelLogo: params.channelLogo,
+        type: params.type,
+        onProgress: (progress) => {
+          setActiveRecording((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  durationSeconds: progress.durationSeconds,
+                  sizeBytes: progress.sizeBytes,
+                }
+              : null
+          );
+        },
+      });
+
+      sessionRef.current = session;
+      setActiveRecording(session.getActiveInfo());
+      await session.start();
+    },
+    []
+  );
+
+  const stopRecording = useCallback(async (): Promise<RecordingItem | null> => {
+    if (!sessionRef.current) return null;
+    const session = sessionRef.current;
+    sessionRef.current = null;
+
+    try {
+      const item = await session.stop();
+      setActiveRecording(null);
+
+      // Only save if we recorded something
+      if (item.sizeBytes > 0) {
+        setRecordings((prev) => {
+          const updated = [item, ...prev];
+          AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated)).catch(() => {});
+          return updated;
+        });
+        return item;
+      } else {
+        // Clean empty directory
+        FileSystem.deleteAsync(item.directoryUri, { idempotent: true }).catch(() => {});
+        return null;
+      }
+    } catch (e) {
+      console.warn('[RecordingsContext] Stop error:', e);
+      setActiveRecording(null);
+      return null;
+    }
+  }, []);
+
+  const deleteRecording = useCallback(
+    async (id: string) => {
+      const item = recordings.find((r) => r.id === id);
+      if (item) {
+        try {
+          await FileSystem.deleteAsync(item.directoryUri, { idempotent: true });
+        } catch {}
+      }
+      const updated = recordings.filter((r) => r.id !== id);
+      await saveRecordings(updated);
+    },
+    [recordings, saveRecordings]
+  );
+
+  const renameRecording = useCallback(
+    async (id: string, newTitle: string) => {
+      const trimmed = newTitle.trim();
+      if (!trimmed) return;
+      const updated = recordings.map((r) => (r.id === id ? { ...r, title: trimmed } : r));
+      await saveRecordings(updated);
+    },
+    [recordings, saveRecordings]
+  );
+
+  const shareRecording = useCallback(
+    async (id: string) => {
+      const item = recordings.find((r) => r.id === id);
+      if (!item) return;
+
+      const available = await Sharing.isAvailableAsync();
+      if (!available) {
+        throw new Error('Sharing is not available on this device');
+      }
+
+      await Sharing.shareAsync(item.fileUri, {
+        dialogTitle: item.title,
+        mimeType: item.type === 'radio' ? 'audio/mpeg' : 'application/x-mpegURL',
+        UTI: item.type === 'radio' ? 'public.mp3' : 'public.m3u-playlist',
+      });
+    },
+    [recordings]
+  );
+
+  const getRecordingById = useCallback(
+    (id: string) => recordings.find((r) => r.id === id),
+    [recordings]
+  );
+
+  const value = useMemo(
+    () => ({
+      recordings,
+      isRecording: Boolean(activeRecording),
+      activeRecording,
+      startRecording,
+      stopRecording,
+      deleteRecording,
+      renameRecording,
+      shareRecording,
+      getRecordingById,
+    }),
+    [
+      recordings,
+      activeRecording,
+      startRecording,
+      stopRecording,
+      deleteRecording,
+      renameRecording,
+      shareRecording,
+      getRecordingById,
+    ]
+  );
+
+  return (
+    <RecordingsContext.Provider value={value}>{children}</RecordingsContext.Provider>
+  );
+}
+
+export function useRecordings() {
+  const ctx = useContext(RecordingsContext);
+  if (!ctx) {
+    throw new Error('useRecordings must be used within RecordingsProvider');
+  }
+  return ctx;
+}
