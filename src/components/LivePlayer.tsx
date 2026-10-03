@@ -3,7 +3,6 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   StyleSheet,
@@ -15,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CastPlayerOverlay, CastBarButton } from '@/components/CastControl';
 import { RecordButton } from '@/components/RecordButton';
 import { useLanguage } from '@/context/LanguageContext';
+import { showAlert } from '@/lib/appAlert';
 import { getCastBrowserUrl } from '@/lib/websiteLive';
 import { colors } from '@/theme/colors';
 
@@ -73,7 +73,7 @@ export function LivePlayer({
   }
 
   const handleEmbedCastPress = () => {
-    Alert.alert(
+    showAlert(
       title ? `${title} · Chromecast` : 'Chromecast',
       t('cast.embedHelpBody'),
       [
@@ -86,7 +86,7 @@ export function LivePlayer({
             ).catch(() => {});
           },
         },
-      ]
+      ],
     );
   };
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   FlatList,
   Modal,
   Pressable,
@@ -14,6 +13,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { useRecordings } from '@/context/RecordingsContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { showAlert } from '@/lib/appAlert';
 import {
   formatBytes,
   formatDuration,
@@ -46,21 +46,26 @@ export default function RecordingsScreen() {
   const totalBytes = recordings.reduce((acc, r) => acc + r.sizeBytes, 0);
 
   const handleDelete = (item: RecordingItem) => {
-    Alert.alert(t('rec.deleteConfirm'), `${item.title}\n${t('rec.deleteBody')}`, [
+    showAlert(t('rec.deleteConfirm'), `${item.title}\n${t('rec.deleteBody')}`, [
       { text: t('rec.cancel'), style: 'cancel' },
       {
         text: t('rec.delete'),
         style: 'destructive',
         onPress: () => deleteRecording(item.id),
       },
-    ]);
+    ], 'trash');
   };
 
   const handleShare = async (item: RecordingItem) => {
     try {
       await shareRecording(item.id);
     } catch (e) {
-      Alert.alert(t('rec.share'), e instanceof Error ? e.message : 'Could not share recording');
+      showAlert(
+        t('rec.share'),
+        e instanceof Error ? e.message : 'Could not share recording',
+        undefined,
+        'danger',
+      );
     }
   };
 

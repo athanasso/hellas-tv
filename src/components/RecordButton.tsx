@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import {
-  Alert,
   Animated,
   Pressable,
   StyleSheet,
@@ -11,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRecordings } from '@/context/RecordingsContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { showAlert } from '@/lib/appAlert';
 import { formatBytes, formatDuration } from '@/lib/recorder';
 import { colors } from '@/theme/colors';
 
@@ -71,10 +71,11 @@ export function RecordButton({
 
   const handlePress = async () => {
     if (disabled || !streamUrl) {
-      Alert.alert(
+      showAlert(
         t('rec.start'),
         disabledReason || t('rec.notSupported'),
-        [{ text: 'OK' }]
+        [{ text: 'OK' }],
+        'record',
       );
       return;
     }
@@ -83,7 +84,7 @@ export function RecordButton({
       // Stop recording
       const saved = await stopRecording();
       if (saved) {
-        Alert.alert(
+        showAlert(
           t('rec.saved'),
           `${saved.title}\n(${formatDuration(saved.durationSeconds)} · ${formatBytes(saved.sizeBytes)})`,
           [
@@ -92,12 +93,13 @@ export function RecordButton({
               text: t('tab.recordings'),
               onPress: () => router.push('/(tabs)/recordings' as any),
             },
-          ]
+          ],
+          'success',
         );
       }
     } else if (isRecording) {
       // Another recording is running
-      Alert.alert(
+      showAlert(
         t('rec.recording'),
         `${activeRecording?.channelName} is currently recording. Stop that recording first?`,
         [
@@ -109,7 +111,8 @@ export function RecordButton({
               await stopRecording();
             },
           },
-        ]
+        ],
+        'warning',
       );
     } else {
       // Start recording

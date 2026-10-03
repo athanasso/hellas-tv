@@ -3,7 +3,6 @@ import { useLocalSearchParams, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +19,7 @@ import { ChannelLogo } from '@/components/ChannelLogo';
 import { ChannelSchedule } from '@/components/ChannelSchedule';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { getInitials, getChannelCategory, hasLiveStream } from '@/lib/api';
+import { showAlert } from '@/lib/appAlert';
 import { logoCandidates } from '@/lib/logos';
 import {
   resolveWebsiteLive,
@@ -93,7 +93,7 @@ export default function WatchScreen() {
     Boolean(playbackUrl || embedUrl || websiteFallback);
 
   const handleEmbedCastPress = () => {
-    Alert.alert(
+    showAlert(
       channel ? `${channel.name} · Chromecast` : 'Chromecast',
       t('cast.embedHelpBody'),
       [
@@ -111,7 +111,7 @@ export default function WatchScreen() {
             ).catch(() => {});
           },
         },
-      ]
+      ],
     );
   };
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -19,9 +18,9 @@ import {
   useMediaStatus,
   MediaPlayerState,
   MediaPlayerIdleReason,
-  MediaStreamType,
 } from '@/lib/cast';
 import { ChannelLogo } from '@/components/ChannelLogo';
+import { showAlert } from '@/lib/appAlert';
 import { colors } from '@/theme/colors';
 
 type CastButtonProps = {
@@ -55,7 +54,7 @@ export function CastButton({
       return;
     }
     if (disabled) {
-      Alert.alert(
+      showAlert(
         'Chromecast',
         disabledReason ||
           'Chromecast is only supported on channels with direct live streams. This channel uses an embedded web player.',
@@ -65,7 +64,7 @@ export function CastButton({
     try {
       const shown = await GoogleCast.showCastDialog();
       if (!shown && !isCasting) {
-        Alert.alert(
+        showAlert(
           'Chromecast',
           'Searching for Cast devices... Ensure your Smart TV / Chromecast is powered on and connected to the same Wi-Fi network.',
         );
@@ -132,7 +131,7 @@ export function CastBarButton({
       return;
     }
     if (disabled) {
-      Alert.alert('Chromecast', disabledReason || t('cast.notSupported'));
+      showAlert('Chromecast', disabledReason || t('cast.notSupported'));
       return;
     }
     try {

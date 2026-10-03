@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { AppAlertHost } from '@/components/AppAlertHost';
 import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { ChannelsProvider } from '@/context/ChannelsContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
@@ -59,6 +60,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
+      <AppAlertHost />
     </>
   );
 }
