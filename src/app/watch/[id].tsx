@@ -46,12 +46,13 @@ export default function WatchScreen() {
     setResolved(null);
 
     if (!channel) return;
-    // If channel already has an active stream or embed, use it immediately without background scraping
-    if (channel.streamUrl || channel.embedUrl || !channel.website) return;
+    // Already have a direct HLS URL — no scrape needed
+    if (channel.streamUrl) return;
 
     setResolving(true);
     resolveWebsiteLive(channel)
       .then((playback) => {
+        // Prefer scraped/tokenized HLS over a static embed when available
         if (!cancelled) setResolved(playback);
       })
       .finally(() => {

@@ -83,7 +83,7 @@ export const POPULARITY_RANK: Record<string, number> = {
   'TV100.gr': 52,
   'StarKentrikisElladas.gr': 53,
   'AlertTV.gr': 54,
-  'BlueSky.gr': 55,
+  'BlueSkyTV.gr': 55,
   'BestTV.gr': 56,
   'VerginaTV.gr': 57,
   'AcheloosTV.gr': 58,

@@ -49,12 +49,18 @@ const VERIFIED_CHANNEL_PAGES: Record<string, string> = {
   'ANT1Cyprus.cy': 'https://www.ant1live.com/live-stream',
   'AlphaTVCyprus.cy': 'https://www.alphacyprus.com.cy/live',
   'OmegaChannel.cy': 'https://omegatv.com.cy/live/',
+  'RIK1.cy': 'https://tv.rik.cy/live-tv/rik-1/',
+  'RIK2.cy': 'https://tv.rik.cy/live-tv/rik-2/',
+  'RIKHD.cy': 'https://tv.rik.cy/live-tv/rik-hd/',
+  'RIKSat.cy': 'https://tv.rik.cy/live-tv/rik-sat/',
   'Action24.gr': 'https://www.action24.gr/live-stream/',
-  'AtticaTV.gr': 'https://atticatv.gr/live-streaming/',
+  'AtticaTV.gr': 'https://www.atticatv.gr/',
   'KontraChannel.gr': 'https://kontrachannel.gr/live/',
-  'BlueSkyTV.gr': 'https://blueskytv.gr/live/',
+  'BlueSkyTV.gr': 'https://blueskytv.gr/live-tv/',
+  'IonianTV.gr': 'https://ioniantv.gr/live/',
   'OneChannel.gr': 'https://1channel.gr/live/',
-  'NaftemporikiTV.gr': 'https://www.naftemporiki.gr/naftemporikitv/',
+  'NaftemporikiTV.gr': 'https://www.naftemporiki.gr/ntv/',
+  'MadTV.gr': 'https://www.mad.gr/madtv/',
 };
 
 /**
@@ -183,7 +189,7 @@ async function fetchText(url: string): Promise<{ url: string; html: string } | n
         Accept: 'text/html,application/xhtml+xml',
       },
       redirect: 'follow',
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     const html = await res.text();
@@ -196,28 +202,36 @@ async function fetchText(url: string): Promise<{ url: string; html: string } | n
 
 /**
  * Resolve a public live playback source for a channel using:
- * 1) curated official overrides (e.g. Mega Vindral)
- * 2) scraping the channel's own website /live pages (same approach as megatv.com/live)
+ * 1) curated official HLS overrides
+ * 2) scraping the channel's own website /live pages (tokenized HLS, e.g. Alpha Cyprus)
+ * 3) curated official embed fallback (e.g. Mega Vindral)
  */
 export async function resolveWebsiteLive(
   channel: Pick<Channel, 'id' | 'website'>,
 ): Promise<OfficialPlayback | null> {
   const official = getOfficialPlayback(channel.id);
-  if (official) return official;
+  if (official?.kind === 'hls') return official;
 
+  const verifiedPage = VERIFIED_CHANNEL_PAGES[channel.id];
   const origin = originOf(channel.website || '');
-  if (!origin) return null;
-
   const candidates = Array.from(
-    new Set([`${origin}/live`, `${origin}/live-tv`, channel.website].filter(Boolean) as string[]),
+    new Set(
+      [
+        verifiedPage,
+        origin ? `${origin}/live` : null,
+        origin ? `${origin}/live-tv` : null,
+        channel.website,
+      ].filter(Boolean) as string[],
+    ),
   );
 
   for (const candidate of candidates) {
     const page = await fetchText(candidate);
     if (!page) continue;
     const found = extractFromHtml(page.html, page.url);
-    if (found) return found;
+    if (found?.kind === 'hls') return found;
+    if (found && !official) return found;
   }
 
-  return null;
+  return official;
 }

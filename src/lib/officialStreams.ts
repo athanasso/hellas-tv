@@ -224,6 +224,191 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     label: 'Mega News live',
   },
 
+  // Naftemporiki TV (Broadpeak / Telmaco)
+  'NaftemporikiTV.gr': {
+    kind: 'hls',
+    url: 'https://telmaco.ascdn.broadpeak.io/nafteboriki/default/index.m3u8',
+    referrer: 'https://www.naftemporiki.gr/ntv/',
+    label: 'Naftemporiki TV live',
+  },
+
+  // Cyprus majors
+  'RIK1.cy': {
+    kind: 'hls',
+    url: 'https://l6.cloudskep.com/rikct/rik1/playlist.m3u8',
+    referrer: 'https://tv.rik.cy/live-tv/rik-1/',
+    label: 'RIK 1 live',
+  },
+  'RIK2.cy': {
+    kind: 'hls',
+    url: 'https://l6.cloudskep.com/rikct/rik2/playlist.m3u8',
+    referrer: 'https://tv.rik.cy/live-tv/rik-2/',
+    label: 'RIK 2 live',
+  },
+  'RIKHD.cy': {
+    kind: 'hls',
+    url: 'https://l6.cloudskep.com/rikct/rikhd/playlist.m3u8',
+    referrer: 'https://tv.rik.cy/live-tv/rik-hd/',
+    label: 'RIK HD live',
+  },
+  'OmegaChannel.cy': {
+    kind: 'hls',
+    url: 'https://l1.cloudskep.com/omegatv/omcy/playlist.m3u8',
+    referrer: 'https://omegatv.com.cy/live/',
+    label: 'Omega Channel live',
+  },
+  'ANT1Cyprus.cy': {
+    kind: 'hls',
+    url: 'https://l2.cloudskep.com/ant1cm2/abr/playlist.m3u8',
+    referrer: 'https://www.ant1live.com/live-stream',
+    label: 'ANT1 Cyprus live',
+  },
+  // Tokenized HLS scraped at watch-time from alphacyprus.com.cy/live
+  'AlphaTVCyprus.cy': {
+    kind: 'embed',
+    url: 'https://www.alphacyprus.com.cy/live',
+    referrer: 'https://www.alphacyprus.com.cy/live',
+    label: 'Alpha Cyprus live',
+  },
+
+  // Nationals without a stable public HLS — website / player embeds
+  'AtticaTV.gr': {
+    kind: 'embed',
+    url: 'https://www.atticatv.gr/',
+    referrer: 'https://www.atticatv.gr/',
+    label: 'Attica TV live',
+  },
+  'MadTV.gr': {
+    kind: 'embed',
+    url: 'https://player.kick.com/madtvgreece',
+    referrer: 'https://www.mad.gr/madtv/',
+    label: 'Mad TV live',
+  },
+
+  // Popular regional / specialty
+  'BlueSkyTV.gr': {
+    kind: 'hls',
+    url: 'https://cdn5.smart-tv-data.com/bluesky/bluesky-live/playlist.m3u8',
+    referrer: 'https://blueskytv.gr/live-tv/',
+    label: 'Blue Sky TV live',
+  },
+  'KritiTV.gr': {
+    kind: 'hls',
+    url: 'https://cretetvlive.siliconweb.com/cretetv/liveabr/playlist.m3u8',
+    label: 'Kriti TV / Crete TV live',
+  },
+  'IonianTV.gr': {
+    kind: 'hls',
+    url: 'https://stream.ioniantv.gr/ionian/live_abr/playlist.m3u8',
+    referrer: 'https://ioniantv.gr/live/',
+    label: 'Ionian TV live',
+  },
+  'TV100.gr': {
+    kind: 'hls',
+    url: 'https://gwebstream.net/hls/master.m3u8',
+    label: 'TV 100 live',
+  },
+  'StarKentrikisElladas.gr': {
+    kind: 'hls',
+    url: 'https://telmaco-cdn.akamaized.net/starcgr/default/index.m3u8',
+    label: 'Star Kentrikis Elladas live',
+  },
+  'BestTV.gr': {
+    kind: 'hls',
+    url: 'https://push-int.siliconweb.com/bestTV/stream/playlist.m3u8',
+    label: 'Best TV live',
+  },
+  'VerginaTV.gr': {
+    kind: 'hls',
+    url: 'https://verginanews.gr:8443/hls_live/stream1.m3u8',
+    label: 'Vergina TV live',
+  },
+  'AcheloosTV.gr': {
+    kind: 'hls',
+    url: 'https://acheloostv.streamings.gr/live/stream/index.m3u8',
+    label: 'Acheloos TV live',
+  },
+  'LepantoTV.gr': {
+    kind: 'hls',
+    url: 'https://fr.crystalweb.net:1936/lepantotv/lepantotv/playlist.m3u8',
+    label: 'Lepanto TV live',
+  },
+  'NeaTV.gr': {
+    kind: 'hls',
+    url: 'https://live.neatv.gr:8888/hls/neatv.m3u8',
+    label: 'Nea TV live',
+  },
+  'PanikTV.gr': {
+    kind: 'hls',
+    url: 'https://livetv.streams.ovh:1936/paniktv/paniktv/playlist.m3u8',
+    label: 'Panik TV live',
+  },
+  'EcclesiaTV.gr': {
+    kind: 'hls',
+    url: 'https://liveopen.siliconweb.com/openTvLive/openEcclessia/playlist.m3u8',
+    label: 'Ecclesia TV live',
+  },
+  'ZouglaTV.gr': {
+    kind: 'hls',
+    url: 'https://zouglacam-mdc-secure.akamaized.net/zouglalive/backup/playlist.m3u8',
+    label: 'Zougla TV live',
+  },
+  'TopChannel.gr': {
+    kind: 'hls',
+    url: 'https://fr.crystalweb.net:1936/topchannel/topchannel/playlist.m3u8',
+    label: 'Top Channel live',
+  },
+  'PellaTV.gr': {
+    kind: 'hls',
+    url: 'https://video.streams.ovh:1936/pellatv/pellatv/master.m3u8',
+    label: 'Pella TV live',
+  },
+  'GnomiTV.gr': {
+    kind: 'hls',
+    url: 'https://live.streams.ovh:8081/gnomitv/index.m3u8',
+    label: 'Gnomi TV live',
+  },
+  'GroovyTV.gr': {
+    kind: 'hls',
+    url: 'http://web.onair-radio.eu:1935/groovytv/groovytv/playlist.m3u8',
+    label: 'Groovy TV live',
+  },
+  'PlayTV.gr': {
+    kind: 'hls',
+    url: 'http://web.onair-radio.eu:1935/Alpha-Host/Alpha-Host/playlist.m3u8',
+    label: 'Play TV live',
+  },
+  'NetmaxTV.gr': {
+    kind: 'hls',
+    url: 'https://es1.crystalweb.net:1936/netmaxtv/netmaxtv/playlist.m3u8',
+    label: 'Netmax TV live',
+  },
+  'SyrosTV1.gr': {
+    kind: 'hls',
+    url: 'https://eco.streams.ovh:1936/syrostv1/syrostv1/playlist.m3u8',
+    label: 'Syros TV 1 live',
+  },
+  'TRT.gr': {
+    kind: 'hls',
+    url: 'https://av.hellasnet.tv/rst/trt/main_stream.m3u8',
+    label: 'TRT live',
+  },
+  'NotioiTV.gr': {
+    kind: 'hls',
+    url: 'https://srv.streamserver.gr:3451/stream/play.m3u8',
+    label: 'Notioi TV live',
+  },
+  'TVCreta.gr': {
+    kind: 'hls',
+    url: 'https://live.streams.ovh/tvcreta/tvcreta/playlist.m3u8',
+    label: 'TV Creta live',
+  },
+  'KosTV.gr': {
+    kind: 'hls',
+    url: 'https://eu1.streams.gr:8081/kostv/index.m3u8',
+    label: 'Kos TV live',
+  },
+
   // High TV (Thessaloniki) - live.streams.ovh CDN
   'HighTV.gr': {
     kind: 'hls',
