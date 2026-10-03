@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
@@ -38,8 +38,18 @@ export default function WatchScreen() {
   const channel = getChannelById(channelId);
   const fav = channel ? isFavorite(channel.id) : false;
 
+  const [isFocused, setIsFocused] = useState(true);
   const [resolved, setResolved] = useState<OfficialPlayback | null>(null);
   const [resolving, setResolving] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => {
+        setIsFocused(false);
+      };
+    }, [])
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -151,7 +161,7 @@ export default function WatchScreen() {
               {t('watch.checkingWebsite')}
             </Text>
           </View>
-        ) : (
+        ) : isFocused ? (
           <LivePlayer
             url={playbackUrl}
             embedUrl={embedUrl}
@@ -160,7 +170,7 @@ export default function WatchScreen() {
             channelId={channel.id}
             logo={Array.isArray(logo) ? logo[0] : (typeof logo === 'string' ? logo : undefined)}
           />
-        )}
+        ) : null}
 
         <View style={styles.infoCard}>
           <View style={styles.infoHeader}>

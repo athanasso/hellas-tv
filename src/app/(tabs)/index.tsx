@@ -20,7 +20,7 @@ export default function LiveTvScreen() {
   const cyCount = channels.filter((c) => c.country === 'CY').length;
 
   if (loading && channels.length === 0) {
-    return <LoadingScreen label={t('tv.loading')} />;
+    return <LoadingScreen label={t('tv.loading')} splash />;
   }
 
   if (error && channels.length === 0) {

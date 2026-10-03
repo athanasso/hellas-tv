@@ -278,8 +278,19 @@ function WebFallbackPlayer({
   streamUrl?: string | null;
 }) {
   const { t } = useLanguage();
+  const webViewRef = useRef<WebView>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      try {
+        webViewRef.current?.injectJavaScript(
+          "try { document.querySelectorAll('video, audio').forEach(function(el){ el.pause(); el.src = ''; }); } catch(e){}"
+        );
+      } catch {}
+    };
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -420,6 +431,7 @@ function WebFallbackPlayer({
   return (
     <View style={styles.wrapTall}>
       <WebView
+        ref={webViewRef}
         source={webViewSource}
         style={styles.video}
         injectedJavaScriptBeforeContentLoaded={!htmlSource ? PRE_LOAD_SCRIPT : undefined}
@@ -492,6 +504,7 @@ function HlsPlayer({
   const [isCasting, setIsCasting] = useState(false);
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
+    p.staysActiveInBackground = false;
     p.play();
   });
 

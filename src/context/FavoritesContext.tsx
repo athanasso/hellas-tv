@@ -10,36 +10,57 @@ import {
 } from 'react';
 
 const FAVORITES_KEY = 'greek-tv:favorites-v1';
+const RADIO_FAVORITES_KEY = 'greek-tv:radio-favorites-v1';
 
 type FavoritesContextValue = {
   favoriteIds: string[];
+  radioFavoriteIds: string[];
   ready: boolean;
   isFavorite: (id: string) => boolean;
   toggleFavorite: (id: string) => void;
+  isRadioFavorite: (id: string) => boolean;
+  toggleRadioFavorite: (id: string) => void;
 };
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [radioFavoriteIds, setRadioFavoriteIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(FAVORITES_KEY)
-      .then((raw) => {
-        if (raw) {
-          const parsed = JSON.parse(raw) as string[];
+    Promise.all([
+      AsyncStorage.getItem(FAVORITES_KEY),
+      AsyncStorage.getItem(RADIO_FAVORITES_KEY),
+    ])
+      .then(([tvRaw, radioRaw]) => {
+        if (tvRaw) {
+          const parsed = JSON.parse(tvRaw) as string[];
           if (Array.isArray(parsed)) setFavoriteIds(parsed);
+        }
+        if (radioRaw) {
+          const parsed = JSON.parse(radioRaw) as string[];
+          if (Array.isArray(parsed)) setRadioFavoriteIds(parsed);
         }
       })
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
 
-  const persist = useCallback(async (ids: string[]) => {
+  const persistTv = useCallback(async (ids: string[]) => {
     setFavoriteIds(ids);
     try {
       await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const persistRadio = useCallback(async (ids: string[]) => {
+    setRadioFavoriteIds(ids);
+    try {
+      await AsyncStorage.setItem(RADIO_FAVORITES_KEY, JSON.stringify(ids));
     } catch {
       /* ignore */
     }
@@ -55,14 +76,45 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       const next = favoriteIds.includes(id)
         ? favoriteIds.filter((x) => x !== id)
         : [...favoriteIds, id];
-      void persist(next);
+      void persistTv(next);
     },
-    [favoriteIds, persist],
+    [favoriteIds, persistTv],
+  );
+
+  const isRadioFavorite = useCallback(
+    (id: string) => radioFavoriteIds.includes(id),
+    [radioFavoriteIds],
+  );
+
+  const toggleRadioFavorite = useCallback(
+    (id: string) => {
+      const next = radioFavoriteIds.includes(id)
+        ? radioFavoriteIds.filter((x) => x !== id)
+        : [...radioFavoriteIds, id];
+      void persistRadio(next);
+    },
+    [radioFavoriteIds, persistRadio],
   );
 
   const value = useMemo(
-    () => ({ favoriteIds, ready, isFavorite, toggleFavorite }),
-    [favoriteIds, ready, isFavorite, toggleFavorite],
+    () => ({
+      favoriteIds,
+      radioFavoriteIds,
+      ready,
+      isFavorite,
+      toggleFavorite,
+      isRadioFavorite,
+      toggleRadioFavorite,
+    }),
+    [
+      favoriteIds,
+      radioFavoriteIds,
+      ready,
+      isFavorite,
+      toggleFavorite,
+      isRadioFavorite,
+      toggleRadioFavorite,
+    ],
   );
 
   return (

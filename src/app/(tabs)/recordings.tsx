@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -291,8 +291,17 @@ function PlayerModal({
   const { t } = useLanguage();
   const player = useVideoPlayer(item.fileUri, (p) => {
     p.loop = false;
+    p.staysActiveInBackground = false;
     p.play();
   });
+
+  useEffect(() => {
+    return () => {
+      try {
+        player.pause();
+      } catch {}
+    };
+  }, [player]);
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>

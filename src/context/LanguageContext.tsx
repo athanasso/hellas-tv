@@ -186,6 +186,9 @@ const TRANSLATIONS = {
     'radio.play': 'Αναπαραγωγή',
     'radio.noStream': 'Δεν υπάρχει διεύθυνση ροής για αυτόν τον σταθμό.',
     'radio.connectError': 'Δεν ήταν δυνατή η σύνδεση με αυτόν τον σταθμό.',
+    'radio.favorites': 'Αγαπημένα',
+    'radio.emptyFavTitle': 'Δεν έχετε αγαπημένους σταθμούς',
+    'radio.emptyFavBody': 'Πατήστε την καρδιά σε οποιοδήποτε σταθμό για γρήγορη πρόσβαση.',
 
     // Favorites
     'fav.emptyTitle': 'Δεν έχετε αγαπημένα ακόμα',
@@ -347,6 +350,9 @@ const TRANSLATIONS = {
     'radio.play': 'Play',
     'radio.noStream': 'No stream URL for this station.',
     'radio.connectError': 'Could not connect to this station.',
+    'radio.favorites': 'Favorites',
+    'radio.emptyFavTitle': 'No favorite stations yet',
+    'radio.emptyFavBody': 'Tap the heart on any station to add it here for quick access.',
 
     // Favorites
     'fav.emptyTitle': 'No favorites yet',

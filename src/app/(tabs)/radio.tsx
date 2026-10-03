@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -20,12 +21,42 @@ import {
 import { radioIconCandidates } from '@/lib/logos';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { useFavorites } from '@/context/FavoritesContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 import { getInitials } from '@/lib/api';
 
+const RADIO_CACHE_KEY = 'greek-tv:radio-v1';
+const RADIO_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+type RadioCachePayload = {
+  savedAt: number;
+  stations: RadioStation[];
+};
+
+async function readRadioCache(): Promise<RadioStation[] | null> {
+  try {
+    const raw = await AsyncStorage.getItem(RADIO_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as RadioCachePayload;
+    if (!parsed?.stations?.length) return null;
+    if (Date.now() - parsed.savedAt > RADIO_CACHE_TTL_MS) return null;
+    return parsed.stations;
+  } catch {
+    return null;
+  }
+}
+
+async function writeRadioCache(stations: RadioStation[]) {
+  try {
+    const payload: RadioCachePayload = { savedAt: Date.now(), stations };
+    await AsyncStorage.setItem(RADIO_CACHE_KEY, JSON.stringify(payload));
+  } catch {}
+}
+
 export default function RadioScreen() {
   const { t } = useLanguage();
+  const { radioFavoriteIds, isRadioFavorite, toggleRadioFavorite } = useFavorites();
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -35,11 +66,30 @@ export default function RadioScreen() {
 
   const load = useCallback(async (force = false) => {
     try {
-      if (force) setRefreshing(true);
-      else setLoading(true);
+      if (force) {
+        setRefreshing(true);
+      } else {
+        const cached = await readRadioCache();
+        if (cached && cached.length > 0) {
+          setStations(cached);
+          setLoading(false);
+          // Background refresh
+          fetchGreekRadioStations()
+            .then(async (fresh) => {
+              if (fresh && fresh.length > 0) {
+                setStations(fresh);
+                await writeRadioCache(fresh);
+              }
+            })
+            .catch(() => {});
+          return;
+        }
+        setLoading(true);
+      }
       setError(null);
       const data = await fetchGreekRadioStations();
       setStations(data);
+      await writeRadioCache(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load radio');
     } finally {
@@ -52,10 +102,18 @@ export default function RadioScreen() {
     void load(false);
   }, [load]);
 
-  const tags = useMemo(() => ['All', 'Greece', 'Cyprus', ...getRadioTags(stations)], [stations]);
+  const tags = useMemo(
+    () => ['All', 'Favorites', 'Greece', 'Cyprus', ...getRadioTags(stations)],
+    [stations],
+  );
 
   const getTagLabel = (item: string) => {
     if (item === 'All') return t('cat.all');
+    if (item === 'Favorites') {
+      return radioFavoriteIds.length > 0
+        ? `${t('radio.favorites')} (${radioFavoriteIds.length})`
+        : t('radio.favorites');
+    }
     if (item === 'Greece') return t('country.greece');
     if (item === 'Cyprus') return t('country.cyprus');
     return item;
@@ -70,11 +128,12 @@ export default function RadioScreen() {
         s.tags.some((t) => t.toLowerCase().includes(q));
       if (!matchesSearch) return false;
       if (tag === 'All') return true;
+      if (tag === 'Favorites') return isRadioFavorite(s.id);
       if (tag === 'Greece') return s.countryCode === 'GR';
       if (tag === 'Cyprus') return s.countryCode === 'CY';
       return s.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
     });
-  }, [stations, query, tag]);
+  }, [stations, query, tag, isRadioFavorite]);
 
   if (loading && stations.length === 0) {
     return <LoadingScreen label={t('radio.opening')} />;
@@ -138,12 +197,25 @@ export default function RadioScreen() {
         >
           {tags.map((item) => {
             const active = item === tag;
+            const isFav = item === 'Favorites';
             return (
               <Pressable
                 key={item}
                 onPress={() => setTag(item)}
-                style={[styles.chip, active && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  active && styles.chipActive,
+                  isFav && active && styles.chipFavActive,
+                ]}
               >
+                {isFav && (
+                  <Ionicons
+                    name={active ? 'heart' : 'heart-outline'}
+                    size={14}
+                    color={active ? colors.white : colors.live}
+                    style={{ marginRight: 4 }}
+                  />
+                )}
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
                   {getTagLabel(item)}
                 </Text>
@@ -166,48 +238,78 @@ export default function RadioScreen() {
           />
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="radio-outline" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>{t('radio.emptyTitle')}</Text>
-          </View>
+          tag === 'Favorites' ? (
+            <View style={styles.empty}>
+              <Ionicons name="heart-outline" size={44} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>{t('radio.emptyFavTitle')}</Text>
+              <Text style={styles.emptyBody}>{t('radio.emptyFavBody')}</Text>
+            </View>
+          ) : (
+            <View style={styles.empty}>
+              <Ionicons name="radio-outline" size={40} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>{t('radio.emptyTitle')}</Text>
+              <Text style={styles.emptyBody}>{t('radio.emptyBody')}</Text>
+            </View>
+          )
         }
-        renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-            onPress={() =>
-              router.push({
-                pathname: '/listen/[id]',
-                params: {
-                  id: item.id,
-                  name: item.name,
-                  url: item.url,
-                  favicon: radioIconCandidates(item.favicon, item.homepage)[0] || '',
-                  homepage: item.homepage || '',
-                  country: item.countryCode,
-                },
-              })
-            }
-          >
-            <View style={styles.logoBox}>
-              <ChannelLogo
-                src={radioIconCandidates(item.favicon, item.homepage)}
-                fallbackText={getInitials(item.name)}
-                size={44}
-              />
-            </View>
-            <View style={styles.cardText}>
-              <Text style={styles.name} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {[item.countryCode, item.bitrate ? `${item.bitrate} kbps` : null, item.tags[0]]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            </View>
-            <Ionicons name="play-circle" size={28} color={colors.primary} />
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          const fav = isRadioFavorite(item.id);
+          return (
+            <Pressable
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              onPress={() =>
+                router.push({
+                  pathname: '/listen/[id]',
+                  params: {
+                    id: item.id,
+                    name: item.name,
+                    url: item.url,
+                    favicon: radioIconCandidates(item.favicon, item.homepage)[0] || '',
+                    homepage: item.homepage || '',
+                    country: item.countryCode,
+                  },
+                })
+              }
+            >
+              <View style={styles.logoBox}>
+                <ChannelLogo
+                  src={radioIconCandidates(item.favicon, item.homepage)}
+                  fallbackText={getInitials(item.name)}
+                  size={44}
+                />
+              </View>
+              <View style={styles.cardText}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {[item.countryCode, item.bitrate ? `${item.bitrate} kbps` : null, item.tags[0]]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+              <View style={styles.cardActions}>
+                <Pressable
+                  hitSlop={10}
+                  style={styles.cardFavBtn}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    toggleRadioFavorite(item.id);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={fav ? 'Remove favorite' : 'Add favorite'}
+                >
+                  <Ionicons
+                    name={fav ? 'heart' : 'heart-outline'}
+                    size={21}
+                    color={fav ? colors.live : colors.textMuted}
+                  />
+                </Pressable>
+                <Ionicons name="play-circle" size={28} color={colors.primary} />
+              </View>
+            </Pressable>
+          );
+        }}
       />
     </View>
   );
@@ -266,6 +368,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chip: {
+    flexDirection: 'row',
     height: 36,
     paddingHorizontal: 16,
     marginRight: 8,
@@ -279,6 +382,10 @@ const styles = StyleSheet.create({
   chipActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+  },
+  chipFavActive: {
+    backgroundColor: colors.live,
+    borderColor: colors.live,
   },
   chipText: {
     color: colors.textMuted,
@@ -302,6 +409,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cardFavBtn: {
+    padding: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   pressed: {
     opacity: 0.88,
@@ -334,8 +451,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   emptyTitle: {
-    color: colors.textMuted,
+    color: colors.text,
     fontSize: 16,
+    fontWeight: '700',
+  },
+  emptyBody: {
+    color: colors.textMuted,
+    fontSize: 13,
+    textAlign: 'center',
+    paddingHorizontal: 32,
   },
   errorRoot: {
     flex: 1,

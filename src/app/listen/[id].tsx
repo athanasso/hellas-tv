@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
@@ -15,11 +15,13 @@ import { ChannelLogo } from '@/components/ChannelLogo';
 import { RecordButton } from '@/components/RecordButton';
 import { getInitials } from '@/lib/api';
 import { radioIconCandidates } from '@/lib/logos';
+import { useFavorites } from '@/context/FavoritesContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { colors } from '@/theme/colors';
 
 export default function ListenScreen() {
   const { t } = useLanguage();
+  const { isRadioFavorite, toggleRadioFavorite } = useFavorites();
   const params = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -29,6 +31,7 @@ export default function ListenScreen() {
     country?: string;
   }>();
 
+  const fav = params.id ? isRadioFavorite(params.id) : false;
   const name = typeof params.name === 'string' ? params.name : 'Radio';
   const url = typeof params.url === 'string' ? params.url : '';
   const favicon = typeof params.favicon === 'string' ? params.favicon : '';
@@ -47,8 +50,29 @@ export default function ListenScreen() {
 
   const player = useVideoPlayer(url || null, (p) => {
     p.loop = true;
+    p.staysActiveInBackground = false;
     p.play();
   });
+
+  // Pause playback when leaving screen
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        try {
+          player.pause();
+        } catch {}
+      };
+    }, [player])
+  );
+
+  // Stop playback on component unmount
+  useEffect(() => {
+    return () => {
+      try {
+        player.pause();
+      } catch {}
+    };
+  }, [player]);
 
   const { status, error } = useEvent(player, 'statusChange', {
     status: player.status,
@@ -85,7 +109,28 @@ export default function ListenScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: name }} />
+      <Stack.Screen
+        options={{
+          title: name,
+          headerRight: () => (
+            <Pressable
+              onPress={() => {
+                if (params.id) toggleRadioFavorite(params.id);
+              }}
+              hitSlop={12}
+              style={{ marginRight: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={fav ? 'Remove favorite' : 'Add favorite'}
+            >
+              <Ionicons
+                name={fav ? 'heart' : 'heart-outline'}
+                size={22}
+                color={fav ? colors.live : colors.text}
+              />
+            </Pressable>
+          ),
+        }}
+      />
       <View style={styles.root}>
         {/* Keep VideoView mounted for audio decode; visually hidden */}
         {!!url && (
