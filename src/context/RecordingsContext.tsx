@@ -13,6 +13,7 @@ import {
 } from 'react';
 import {
   StreamRecorderSession,
+  remuxTsFileToMp4,
   type ActiveRecording,
   type RecordingItem,
 } from '@/lib/recorder';
@@ -209,21 +210,32 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
         throw new Error('Sharing is not available on this device');
       }
 
-      const mime =
-        item.mimeType ||
-        (item.type === 'radio' ? 'audio/mpeg' : 'video/mp4');
-      await Sharing.shareAsync(item.fileUri, {
+      let shareUri = item.fileUri;
+      let mime = item.mimeType;
+
+      // Automatically remux older .ts recordings to .mp4 before sharing
+      if (item.type === 'tv' && (item.fileUri.endsWith('.ts') || mime.includes('mp2t'))) {
+        try {
+          const mp4Uri = await remuxTsFileToMp4(item.fileUri);
+          if (mp4Uri.endsWith('.mp4')) {
+            shareUri = mp4Uri;
+            mime = 'video/mp4';
+            item.fileUri = mp4Uri;
+            item.mimeType = 'video/mp4';
+            await saveRecordings([...recordings]);
+          }
+        } catch (e) {
+          console.warn('[RecordingsContext] Remux before share failed:', e);
+        }
+      }
+
+      await Sharing.shareAsync(shareUri, {
         dialogTitle: item.title,
-        mimeType: mime,
-        UTI:
-          item.type === 'radio'
-            ? 'public.mp3'
-            : mime.includes('mp2t')
-              ? 'public.mpeg-2-transport-stream'
-              : 'public.mpeg-4',
+        mimeType: mime || (item.type === 'radio' ? 'audio/mpeg' : 'video/mp4'),
+        UTI: item.type === 'radio' ? 'public.mp3' : 'public.mpeg-4',
       });
     },
-    [recordings]
+    [recordings, saveRecordings]
   );
 
   const getRecordingById = useCallback(

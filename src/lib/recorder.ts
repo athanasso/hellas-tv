@@ -1,4 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
+// @ts-ignore mux.js CommonJS export
+import muxjs from 'mux.js';
 
 const UA =
   'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
@@ -60,6 +62,120 @@ function guessMime(fileUri: string, type: 'tv' | 'radio'): string {
   if (lower.endsWith('.aac')) return 'audio/aac';
   if (lower.endsWith('.mp3')) return 'audio/mpeg';
   return type === 'radio' ? 'audio/mpeg' : 'video/mp4';
+}
+
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+export function uint8ArrayToBase64(bytes: Uint8Array): string {
+  let base64 = '';
+  const len = bytes.length;
+  const extraBytes = len % 3;
+  const l = len - extraBytes;
+  for (let i = 0; i < l; i += 3) {
+    const a = bytes[i];
+    const b = bytes[i + 1];
+    const c = bytes[i + 2];
+    base64 +=
+      B64_CHARS[a >> 2] +
+      B64_CHARS[((a & 3) << 4) | (b >> 4)] +
+      B64_CHARS[((b & 15) << 2) | (c >> 6)] +
+      B64_CHARS[c & 63];
+  }
+  if (extraBytes === 1) {
+    const a = bytes[l];
+    base64 += B64_CHARS[a >> 2] + B64_CHARS[(a & 3) << 4] + '==';
+  } else if (extraBytes === 2) {
+    const a = bytes[l];
+    const b = bytes[l + 1];
+    base64 +=
+      B64_CHARS[a >> 2] +
+      B64_CHARS[((a & 3) << 4) | (b >> 4)] +
+      B64_CHARS[(b & 15) << 2] +
+      '=';
+  }
+  return base64;
+}
+
+export function base64ToUint8Array(b64: string): Uint8Array {
+  const g = globalThis as unknown as { Buffer?: { from: (str: string, enc: string) => Uint8Array } };
+  if (g.Buffer) {
+    return new Uint8Array(g.Buffer.from(b64, 'base64'));
+  }
+  const binary = typeof atob === 'function' ? atob(b64) : '';
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export async function appendBase64(destUri: string, b64: string): Promise<number> {
+  if (!b64) return 0;
+  const destInfo = await FileSystem.getInfoAsync(destUri);
+  if (!destInfo.exists) {
+    await FileSystem.writeAsStringAsync(destUri, b64, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+  } else {
+    await FileSystem.writeAsStringAsync(destUri, b64, {
+      encoding: FileSystem.EncodingType.Base64,
+      append: true,
+    } as FileSystem.WritingOptions & { append?: boolean });
+  }
+  return Math.floor((b64.length * 3) / 4);
+}
+
+export async function remuxTsFileToMp4(tsUri: string): Promise<string> {
+  try {
+    const info = await FileSystem.getInfoAsync(tsUri);
+    if (!info.exists || !info.size) return tsUri;
+    const mp4Uri = tsUri.replace(/\.ts$/i, '.mp4');
+    const mp4Info = await FileSystem.getInfoAsync(mp4Uri);
+    if (mp4Info.exists && mp4Info.size && mp4Info.size > 0) {
+      return mp4Uri;
+    }
+
+    const b64 = await FileSystem.readAsStringAsync(tsUri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    const tsBytes = base64ToUint8Array(b64);
+
+    const transmuxer = new (muxjs as any).mp4.Transmuxer({ keepOriginalTimestamps: true });
+    let initWritten = false;
+    const outChunks: Uint8Array[] = [];
+
+    transmuxer.on('data', (d: any) => {
+      if (!initWritten && d.initSegment) {
+        outChunks.push(d.initSegment);
+        initWritten = true;
+      }
+      if (d.data) {
+        outChunks.push(d.data);
+      }
+    });
+
+    transmuxer.push(tsBytes);
+    transmuxer.flush();
+
+    if (outChunks.length === 0) return tsUri;
+
+    const totalLen = outChunks.reduce((acc, c) => acc + c.length, 0);
+    const merged = new Uint8Array(totalLen);
+    let off = 0;
+    for (const c of outChunks) {
+      merged.set(c, off);
+      off += c.length;
+    }
+
+    await FileSystem.writeAsStringAsync(mp4Uri, uint8ArrayToBase64(merged), {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    return mp4Uri;
+  } catch (e) {
+    console.warn('[StreamRecorder] remuxTsFileToMp4 error:', e);
+    return tsUri;
+  }
 }
 
 async function appendBinaryFile(destUri: string, sourceUri: string): Promise<number> {
@@ -384,6 +500,9 @@ export class StreamRecorderSession {
   }
 
   private async runHlsRecording(): Promise<void> {
+    this.fileUri = `${this.dirUri}recording.mp4`;
+    this.mimeType = 'video/mp4';
+
     let mediaPlaylistUrl = this.streamUrl;
 
     // Resolve master → prefer fMP4 media playlist (shareable .mp4) when available
@@ -408,7 +527,9 @@ export class StreamRecorderSession {
 
     const downloaded = new Set<string>();
     let wroteInit = false;
-    let container: 'ts' | 'mp4' | null = null;
+    let isNativeFmp4: boolean | null = null;
+    let transmuxer: any = null;
+    const transmuxedChunks: Uint8Array[] = [];
     let primedLiveEdge = false;
     let consecutiveEmpty = 0;
     let segIndex = 0;
@@ -426,17 +547,27 @@ export class StreamRecorderSession {
           throw new Error('Encrypted HLS streams cannot be recorded');
         }
 
-        // Decide container from init / first segment
-        if (!container && (parsed.initUri || parsed.segments.length > 0)) {
-          const sample = parsed.initUri || parsed.segments[0]?.uri || '';
-          container =
-            /\.m4s|\.mp4|init/i.test(sample) || Boolean(parsed.initUri) ? 'mp4' : 'ts';
-          this.fileUri = `${this.dirUri}recording.${container}`;
-          this.mimeType = container === 'mp4' ? 'video/mp4' : 'video/mp2t';
+        // Determine container mode (native fMP4 vs MPEG-TS)
+        if (isNativeFmp4 === null && (parsed.initUri || parsed.segments.length > 0)) {
+          isNativeFmp4 =
+            Boolean(parsed.initUri) ||
+            parsed.segments.some((s) => /\.m4s|\.mp4/i.test(s.uri));
+          if (!isNativeFmp4) {
+            transmuxer = new (muxjs as any).mp4.Transmuxer({ keepOriginalTimestamps: true });
+            transmuxer.on('data', (d: any) => {
+              if (!wroteInit && d.initSegment) {
+                transmuxedChunks.push(d.initSegment);
+                wroteInit = true;
+              }
+              if (d.data) {
+                transmuxedChunks.push(d.data);
+              }
+            });
+          }
         }
 
-        // fMP4 init segment once (needed even when skipping buffered media)
-        if (parsed.initUri && !wroteInit && this.fileUri) {
+        // Native fMP4 init segment once
+        if (isNativeFmp4 && parsed.initUri && !wroteInit && this.fileUri) {
           const tmp = `${this.dirUri}init.bin`;
           const dl = await FileSystem.downloadAsync(parsed.initUri, tmp, {
             headers: requestHeaders(this.referrer),
@@ -475,8 +606,31 @@ export class StreamRecorderSession {
               headers: requestHeaders(this.referrer),
             });
             if (dl.status >= 200 && dl.status < 300) {
-              const added = await appendBinaryFile(this.fileUri, tmp);
-              this.sizeBytes += added;
+              if (isNativeFmp4) {
+                const added = await appendBinaryFile(this.fileUri, tmp);
+                this.sizeBytes += added;
+              } else if (transmuxer) {
+                const b64 = await FileSystem.readAsStringAsync(tmp, {
+                  encoding: FileSystem.EncodingType.Base64,
+                });
+                await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+                const tsBytes = base64ToUint8Array(b64);
+                transmuxedChunks.length = 0;
+                transmuxer.push(tsBytes);
+                transmuxer.flush();
+
+                if (transmuxedChunks.length > 0) {
+                  const total = transmuxedChunks.reduce((acc, c) => acc + c.length, 0);
+                  const merged = new Uint8Array(total);
+                  let off = 0;
+                  for (const c of transmuxedChunks) {
+                    merged.set(c, off);
+                    off += c.length;
+                  }
+                  const added = await appendBase64(this.fileUri, uint8ArrayToBase64(merged));
+                  this.sizeBytes += added;
+                }
+              }
               this.durationSeconds += seg.duration;
               this.emitProgress();
             } else {
