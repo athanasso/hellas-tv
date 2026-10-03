@@ -1,5 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
+const UA =
+  'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
+
 export type RecordingItem = {
   id: string;
   title: string;
@@ -9,6 +12,8 @@ export type RecordingItem = {
   type: 'tv' | 'radio';
   fileUri: string;
   directoryUri: string;
+  /** MIME hint for playback / sharing */
+  mimeType: string;
   sizeBytes: number;
   durationSeconds: number;
   createdAt: number;
@@ -48,22 +53,171 @@ export function formatDuration(seconds: number): string {
   return `${pad(mins)}:${pad(secs)}`;
 }
 
+function guessMime(fileUri: string, type: 'tv' | 'radio'): string {
+  const lower = fileUri.toLowerCase();
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4s')) return 'video/mp4';
+  if (lower.endsWith('.ts')) return 'video/mp2t';
+  if (lower.endsWith('.aac')) return 'audio/aac';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  return type === 'radio' ? 'audio/mpeg' : 'video/mp4';
+}
+
+async function appendBinaryFile(destUri: string, sourceUri: string): Promise<number> {
+  const info = await FileSystem.getInfoAsync(sourceUri);
+  if (!info.exists || !info.size) return 0;
+  const b64 = await FileSystem.readAsStringAsync(sourceUri, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+  const destInfo = await FileSystem.getInfoAsync(destUri);
+  if (!destInfo.exists) {
+    await FileSystem.writeAsStringAsync(destUri, b64, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+  } else {
+    await FileSystem.writeAsStringAsync(destUri, b64, {
+      encoding: FileSystem.EncodingType.Base64,
+      // Supported by expo-file-system legacy on current SDK
+      append: true,
+    } as FileSystem.WritingOptions & { append?: boolean });
+  }
+  await FileSystem.deleteAsync(sourceUri, { idempotent: true }).catch(() => {});
+  return info.size;
+}
+
+function requestHeaders(referrer?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'User-Agent': UA,
+    Accept: '*/*',
+  };
+  if (referrer) {
+    headers.Referer = referrer;
+    try {
+      headers.Origin = new URL(referrer).origin;
+    } catch {
+      /* ignore */
+    }
+  }
+  return headers;
+}
+
+async function fetchText(
+  url: string,
+  signal: AbortSignal,
+  referrer?: string,
+): Promise<string> {
+  const res = await fetch(url, {
+    signal,
+    headers: requestHeaders(referrer),
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} fetching ${url}`);
+  }
+  return res.text();
+}
+
+function resolveUrl(maybeRelative: string, base: string): string {
+  try {
+    return new URL(maybeRelative, base).href;
+  } catch {
+    return maybeRelative;
+  }
+}
+
+function pickMediaPlaylist(masterText: string, masterUrl: string): string | null {
+  const lines = masterText.split(/\r?\n/);
+  const variants: Array<{ bandwidth: number; uri: string }> = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
+    const next = lines[i + 1]?.trim();
+    if (!next || next.startsWith('#')) continue;
+    const bw = parseInt(line.match(/BANDWIDTH=(\d+)/i)?.[1] || '0', 10);
+    variants.push({ bandwidth: bw, uri: resolveUrl(next, masterUrl) });
+  }
+
+  if (variants.length === 0) return null;
+
+  // Prefer ~1–3.5 Mbps for mobile disk / CPU; fall back to closest
+  const scored = [...variants].sort((a, b) => {
+    const score = (bw: number) => {
+      if (bw <= 0) return 0;
+      if (bw <= 3_500_000) return bw;
+      return 3_500_000 - (bw - 3_500_000) * 0.3;
+    };
+    return score(b.bandwidth) - score(a.bandwidth);
+  });
+
+  return scored[0].uri;
+}
+
+type ParsedSegment = {
+  duration: number;
+  uri: string;
+  key: string;
+};
+
+function parseMediaPlaylist(
+  text: string,
+  playlistUrl: string,
+): { segments: ParsedSegment[]; initUri: string | null; targetDuration: number; encrypted: boolean } {
+  const lines = text.split(/\r?\n/);
+  const segments: ParsedSegment[] = [];
+  let initUri: string | null = null;
+  let targetDuration = 6;
+  let encrypted = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith('#EXT-X-KEY:') && /METHOD=(?!NONE)/i.test(line)) {
+      encrypted = true;
+    }
+    if (line.startsWith('#EXT-X-TARGETDURATION:')) {
+      const n = parseInt(line.split(':')[1], 10);
+      if (!Number.isNaN(n) && n > 0) targetDuration = n;
+    }
+    if (line.startsWith('#EXT-X-MAP:')) {
+      const uriMatch = line.match(/URI="([^"]+)"/i);
+      if (uriMatch) initUri = resolveUrl(uriMatch[1], playlistUrl);
+    }
+    if (line.startsWith('#EXTINF:')) {
+      const dur = parseFloat(line.split(':')[1].split(',')[0]) || targetDuration;
+      const next = lines[i + 1]?.trim();
+      if (next && !next.startsWith('#')) {
+        const uri = resolveUrl(next, playlistUrl);
+        segments.push({ duration: dur, uri, key: next });
+      }
+    }
+  }
+
+  return { segments, initUri, targetDuration, encrypted };
+}
+
 export class StreamRecorderSession {
   private abortController = new AbortController();
   private stopped = false;
+  private finished = false;
+  private runPromise: Promise<void> | null = null;
   private id: string;
   private dirUri: string;
   private fileUri: string;
+  private mimeType: string;
   private title: string;
   private channelId?: string;
   private channelName: string;
   private channelLogo?: string | null;
   private type: 'tv' | 'radio';
   private streamUrl: string;
+  private referrer?: string;
   private startedAt = Date.now();
   private durationSeconds = 0;
   private sizeBytes = 0;
-  private onProgressCallback?: (progress: { durationSeconds: number; sizeBytes: number }) => void;
+  private onProgressCallback?: (progress: {
+    durationSeconds: number;
+    sizeBytes: number;
+  }) => void;
+  private audioDownload: FileSystem.DownloadResumable | null = null;
 
   constructor(params: {
     streamUrl: string;
@@ -72,13 +226,16 @@ export class StreamRecorderSession {
     channelName: string;
     channelLogo?: string | null;
     type: 'tv' | 'radio';
+    referrer?: string;
     onProgress?: (progress: { durationSeconds: number; sizeBytes: number }) => void;
   }) {
     this.id = `rec_${Date.now()}`;
     const baseDir = FileSystem.documentDirectory || '';
     this.dirUri = `${baseDir}recordings/${this.id}/`;
     this.fileUri = '';
+    this.mimeType = 'application/octet-stream';
     this.streamUrl = params.streamUrl;
+    this.referrer = params.referrer;
     this.title = params.title;
     this.channelId = params.channelId;
     this.channelName = params.channelName;
@@ -110,32 +267,49 @@ export class StreamRecorderSession {
     await FileSystem.makeDirectoryAsync(this.dirUri, { intermediates: true });
 
     const isHls =
-      this.streamUrl.toLowerCase().includes('.m3u8') ||
+      /\.m3u8(\?|$)/i.test(this.streamUrl) ||
       this.type === 'tv';
 
-    if (isHls) {
-      this.runHlsRecording().catch((e) => {
-        console.warn('[StreamRecorder] HLS record error:', e);
-      });
-    } else {
-      this.runHttpAudioRecording().catch((e) => {
-        console.warn('[StreamRecorder] Audio record error:', e);
-      });
-    }
+    this.runPromise = (isHls ? this.runHlsRecording() : this.runHttpAudioRecording()).catch(
+      (e) => {
+        console.warn('[StreamRecorder] record error:', e);
+      },
+    );
   }
 
   public async stop(): Promise<RecordingItem> {
     this.stopped = true;
     this.abortController.abort();
 
-    // Ensure final playlist contains #EXT-X-ENDLIST for HLS
-    if (this.fileUri && this.fileUri.endsWith('.m3u8')) {
+    try {
+      if (this.audioDownload) {
+        await this.audioDownload.pauseAsync().catch(() => {});
+        this.audioDownload = null;
+      }
+    } catch {
+      /* ignore */
+    }
+
+    if (this.runPromise) {
+      await Promise.race([
+        this.runPromise,
+        new Promise((r) => setTimeout(r, 4000)),
+      ]);
+    }
+
+    this.finished = true;
+    this.mimeType = guessMime(this.fileUri, this.type);
+
+    // Refresh size from disk
+    if (this.fileUri) {
       try {
-        const content = await FileSystem.readAsStringAsync(this.fileUri);
-        if (!content.includes('#EXT-X-ENDLIST')) {
-          await FileSystem.writeAsStringAsync(this.fileUri, `${content}\n#EXT-X-ENDLIST\n`);
+        const info = await FileSystem.getInfoAsync(this.fileUri);
+        if (info.exists && info.size) {
+          this.sizeBytes = info.size;
         }
-      } catch {}
+      } catch {
+        /* ignore */
+      }
     }
 
     return {
@@ -147,205 +321,168 @@ export class StreamRecorderSession {
       type: this.type,
       fileUri: this.fileUri,
       directoryUri: this.dirUri,
+      mimeType: this.mimeType,
       sizeBytes: this.sizeBytes,
       durationSeconds: Math.round(this.durationSeconds),
       createdAt: this.startedAt,
     };
   }
 
-  private async runHlsRecording(): Promise<void> {
-    this.fileUri = `${this.dirUri}playlist.m3u8`;
+  private emitProgress() {
+    this.onProgressCallback?.({
+      durationSeconds: Math.round(this.durationSeconds),
+      sizeBytes: this.sizeBytes,
+    });
+  }
 
-    // 1. Resolve media playlist URL (handle master playlist variant selection)
+  private async runHlsRecording(): Promise<void> {
     let mediaPlaylistUrl = this.streamUrl;
+
+    // Resolve master → media playlist
     try {
-      const res = await fetch(this.streamUrl, { signal: this.abortController.signal });
-      const text = await res.text();
+      const text = await fetchText(
+        this.streamUrl,
+        this.abortController.signal,
+        this.referrer,
+      );
       if (text.includes('#EXT-X-STREAM-INF')) {
-        const lines = text.split('\n');
-        let chosenVariant = '';
-        let highestBw = -1;
-        for (let i = 0; i < lines.length; i++) {
-          const l = lines[i].trim();
-          if (l.startsWith('#EXT-X-STREAM-INF:')) {
-            const bwMatch = l.match(/BANDWIDTH=(\d+)/);
-            const bw = bwMatch ? parseInt(bwMatch[1], 10) : 0;
-            const next = lines[i + 1]?.trim();
-            if (next && !next.startsWith('#')) {
-              // Target ~1.5 - 3Mbps to preserve good quality without overflowing mobile disk
-              if (bw > highestBw && bw <= 3000000) {
-                highestBw = bw;
-                chosenVariant = next;
-              } else if (!chosenVariant) {
-                chosenVariant = next;
-              }
-            }
-          }
-        }
-        if (chosenVariant) {
-          mediaPlaylistUrl = new URL(chosenVariant, this.streamUrl).href;
-        }
+        const chosen = pickMediaPlaylist(text, this.streamUrl);
+        if (chosen) mediaPlaylistUrl = chosen;
       }
-    } catch {
-      // Keep initial streamUrl
+    } catch (e) {
+      console.warn('[StreamRecorder] master playlist resolve failed:', e);
     }
 
-    const downloadedSegments = new Set<string>();
-    const recordedSegments: Array<{ duration: number; filename: string }> = [];
-    let initFilename: string | null = null;
-    let segCounter = 0;
-
-    // Start local playlist
-    await FileSystem.writeAsStringAsync(
-      this.fileUri,
-      '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:6\n'
-    );
+    const downloaded = new Set<string>();
+    let wroteInit = false;
+    let container: 'ts' | 'mp4' | null = null;
+    let consecutiveEmpty = 0;
 
     while (!this.stopped && !this.abortController.signal.aborted) {
       try {
-        const pres = await fetch(mediaPlaylistUrl, {
-          signal: this.abortController.signal,
-          cache: 'no-store',
-        });
-        const ptext = await pres.text();
+        const ptext = await fetchText(
+          mediaPlaylistUrl,
+          this.abortController.signal,
+          this.referrer,
+        );
+        const parsed = parseMediaPlaylist(ptext, mediaPlaylistUrl);
 
-        // Check for init segment (#EXT-X-MAP:URI="...")
-        if (!initFilename) {
-          const mapMatch = ptext.match(/#EXT-X-MAP:URI="([^"]+)"/);
-          if (mapMatch) {
-            try {
-              const initUrl = new URL(mapMatch[1], mediaPlaylistUrl).href;
-              const initLocal = `${this.dirUri}init.mp4`;
-              const dlResult = await FileSystem.downloadAsync(initUrl, initLocal);
-              if (dlResult.status === 200) {
-                initFilename = 'init.mp4';
-                const info = await FileSystem.getInfoAsync(initLocal);
-                if (info.exists && info.size) {
-                  this.sizeBytes += info.size;
-                }
-              }
-            } catch {}
+        if (parsed.encrypted) {
+          throw new Error('Encrypted HLS streams cannot be recorded');
+        }
+
+        // Decide container from init / first segment
+        if (!container) {
+          const sample = parsed.initUri || parsed.segments[0]?.uri || '';
+          container =
+            /\.m4s|\.mp4|init/i.test(sample) || Boolean(parsed.initUri) ? 'mp4' : 'ts';
+          this.fileUri = `${this.dirUri}recording.${container}`;
+          this.mimeType = container === 'mp4' ? 'video/mp4' : 'video/mp2t';
+        }
+
+        // fMP4 init segment once
+        if (parsed.initUri && !wroteInit) {
+          const tmp = `${this.dirUri}init.bin`;
+          const dl = await FileSystem.downloadAsync(parsed.initUri, tmp, {
+            headers: requestHeaders(this.referrer),
+          });
+          if (dl.status >= 200 && dl.status < 300) {
+            this.sizeBytes += await appendBinaryFile(this.fileUri, tmp);
+            wroteInit = true;
+            this.emitProgress();
           }
         }
 
-        // Parse segment entries
-        const lines = ptext.split('\n');
-        for (let i = 0; i < lines.length; i++) {
+        let gotNew = false;
+        for (const seg of parsed.segments) {
           if (this.stopped) break;
-          const line = lines[i].trim();
-          if (line.startsWith('#EXTINF:')) {
-            const durPart = line.split(':')[1].split(',')[0].trim();
-            const dur = parseFloat(durPart) || 4;
-            const nextLine = lines[i + 1]?.trim();
-            if (nextLine && !nextLine.startsWith('#') && !downloadedSegments.has(nextLine)) {
-              downloadedSegments.add(nextLine);
+          if (downloaded.has(seg.key)) continue;
+          downloaded.add(seg.key);
+          gotNew = true;
 
-              const fullSegUrl = new URL(nextLine, mediaPlaylistUrl).href;
-              const ext = nextLine.includes('.m4s') ? 'm4s' : 'ts';
-              const localFilename = `seg_${segCounter++}.${ext}`;
-              const localSegUri = `${this.dirUri}${localFilename}`;
-
-              try {
-                const dl = await FileSystem.downloadAsync(fullSegUrl, localSegUri);
-                if (dl.status === 200) {
-                  const info = await FileSystem.getInfoAsync(localSegUri);
-                  const segBytes = info.exists && info.size ? info.size : 0;
-                  this.sizeBytes += segBytes;
-                  this.durationSeconds += dur;
-                  recordedSegments.push({ duration: dur, filename: localFilename });
-
-                  // Update playlist
-                  let m3u = '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:6\n';
-                  if (initFilename) {
-                    m3u += `#EXT-X-MAP:URI="${initFilename}"\n`;
-                  }
-                  for (const s of recordedSegments) {
-                    m3u += `#EXTINF:${s.duration.toFixed(2)},\n${s.filename}\n`;
-                  }
-                  await FileSystem.writeAsStringAsync(this.fileUri, m3u);
-
-                  this.onProgressCallback?.({
-                    durationSeconds: Math.round(this.durationSeconds),
-                    sizeBytes: this.sizeBytes,
-                  });
-                }
-              } catch (e) {
-                // If segment failed, continue next
-              }
+          const tmp = `${this.dirUri}seg_${downloaded.size}.bin`;
+          try {
+            const dl = await FileSystem.downloadAsync(seg.uri, tmp, {
+              headers: requestHeaders(this.referrer),
+            });
+            if (dl.status >= 200 && dl.status < 300) {
+              const added = await appendBinaryFile(this.fileUri, tmp);
+              this.sizeBytes += added;
+              this.durationSeconds += seg.duration;
+              this.emitProgress();
+            } else {
+              await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
             }
+          } catch (err) {
+            await FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+            console.warn('[StreamRecorder] segment download failed:', err);
           }
         }
+
+        consecutiveEmpty = gotNew ? 0 : consecutiveEmpty + 1;
+        // Live playlist may briefly have no new segments
+        if (consecutiveEmpty > 40) break;
       } catch (err) {
-        // Network blip; retry next loop
+        if (this.stopped || this.abortController.signal.aborted) break;
+        console.warn('[StreamRecorder] playlist poll error:', err);
       }
 
-      // Wait 2.5s before polling next segments
-      await new Promise((r) => setTimeout(r, 2500));
+      await new Promise((r) => setTimeout(r, 2000));
     }
   }
 
   private async runHttpAudioRecording(): Promise<void> {
-    const isAac = this.streamUrl.toLowerCase().includes('aac');
-    const ext = isAac ? 'aac' : 'mp3';
+    const lower = this.streamUrl.toLowerCase();
+    const ext = lower.includes('aac')
+      ? 'aac'
+      : lower.includes('ogg') || lower.includes('opus')
+        ? 'ogg'
+        : 'mp3';
     this.fileUri = `${this.dirUri}stream.${ext}`;
+    this.mimeType = guessMime(this.fileUri, 'radio');
 
-    const res = await fetch(this.streamUrl, {
-      signal: this.abortController.signal,
-    });
-
-    const reader = res.body?.getReader();
-    if (!reader) {
-      throw new Error('Streaming body reader unavailable');
-    }
-
-    const startTime = Date.now();
-    let chunkBuffer: number[] = [];
-
-    const flushBuffer = async () => {
-      if (chunkBuffer.length === 0) return;
-      const u8 = new Uint8Array(chunkBuffer);
-      chunkBuffer = [];
-      // Convert to base64 for append write
-      let binary = '';
-      for (let i = 0; i < u8.length; i++) {
-        binary += String.fromCharCode(u8[i]);
-      }
-      const b64 = btoa(binary);
-      await FileSystem.writeAsStringAsync(this.fileUri, b64, {
-        encoding: FileSystem.EncodingType.Base64,
-        // @ts-ignore - legacy FileSystem supports append flag
-        append: true,
-      });
-    };
+    // Continuous HTTP download (works for Icecast/Shoutcast); pause on stop
+    const started = Date.now();
+    const tick = setInterval(() => {
+      if (this.stopped) return;
+      this.durationSeconds = (Date.now() - started) / 1000;
+      FileSystem.getInfoAsync(this.fileUri)
+        .then((info) => {
+          if (info.exists && info.size) {
+            this.sizeBytes = info.size;
+            this.emitProgress();
+          }
+        })
+        .catch(() => {});
+    }, 1000);
 
     try {
-      while (!this.stopped) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value && value.length > 0) {
-          for (let i = 0; i < value.length; i++) {
-            chunkBuffer.push(value[i]);
-          }
-          this.sizeBytes += value.length;
-          this.durationSeconds = (Date.now() - startTime) / 1000;
+      this.audioDownload = FileSystem.createDownloadResumable(
+        this.streamUrl,
+        this.fileUri,
+        { headers: requestHeaders(this.referrer) },
+        (progress) => {
+          this.sizeBytes = progress.totalBytesWritten;
+          this.durationSeconds = (Date.now() - started) / 1000;
+          this.emitProgress();
+        },
+      );
 
-          // Flush every ~64KB
-          if (chunkBuffer.length >= 64 * 1024) {
-            await flushBuffer();
-            this.onProgressCallback?.({
-              durationSeconds: Math.round(this.durationSeconds),
-              sizeBytes: this.sizeBytes,
-            });
-          }
-        }
-      }
-      await flushBuffer();
-    } catch {
-      // Aborted or finished
+      // downloadAsync resolves when the remote closes OR when paused/cancelled
+      await this.audioDownload.downloadAsync().catch(() => {});
     } finally {
+      clearInterval(tick);
+      this.audioDownload = null;
       try {
-        reader.cancel();
-      } catch {}
+        const info = await FileSystem.getInfoAsync(this.fileUri);
+        if (info.exists && info.size) this.sizeBytes = info.size;
+      } catch {
+        /* ignore */
+      }
+      this.durationSeconds = Math.max(
+        this.durationSeconds,
+        (Date.now() - started) / 1000,
+      );
     }
   }
 }

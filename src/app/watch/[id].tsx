@@ -157,6 +157,7 @@ export default function WatchScreen() {
             embedUrl={embedUrl}
             websiteFallback={websiteFallback}
             title={channel.name}
+            channelId={channel.id}
             logo={Array.isArray(logo) ? logo[0] : (typeof logo === 'string' ? logo : undefined)}
           />
         )}

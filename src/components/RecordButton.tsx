@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { useRecordings } from '@/context/RecordingsContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { showAlert } from '@/lib/appAlert';
+import { getOfficialPlayback } from '@/lib/officialStreams';
 import { formatBytes, formatDuration } from '@/lib/recorder';
 import { colors } from '@/theme/colors';
 
@@ -20,6 +21,7 @@ type Props = {
   channelId?: string;
   channelLogo?: string | null;
   type: 'tv' | 'radio';
+  referrer?: string;
   disabled?: boolean;
   disabledReason?: string;
   size?: 'compact' | 'normal';
@@ -31,6 +33,7 @@ export function RecordButton({
   channelId,
   channelLogo,
   type,
+  referrer,
   disabled = false,
   disabledReason,
   size = 'normal',
@@ -83,7 +86,7 @@ export function RecordButton({
     if (isThisRecording) {
       // Stop recording
       const saved = await stopRecording();
-      if (saved) {
+      if (saved && saved.sizeBytes > 0) {
         showAlert(
           t('rec.saved'),
           `${saved.title}\n(${formatDuration(saved.durationSeconds)} · ${formatBytes(saved.sizeBytes)})`,
@@ -95,6 +98,13 @@ export function RecordButton({
             },
           ],
           'success',
+        );
+      } else {
+        showAlert(
+          t('rec.start'),
+          t('rec.emptyCapture'),
+          [{ text: 'OK' }],
+          'warning',
         );
       }
     } else if (isRecording) {
@@ -115,13 +125,14 @@ export function RecordButton({
         'warning',
       );
     } else {
-      // Start recording
+      const official = channelId ? getOfficialPlayback(channelId) : null;
       await startRecording({
         streamUrl,
         channelId,
         channelName,
         channelLogo,
         type,
+        referrer: referrer || official?.referrer,
       });
     }
   };

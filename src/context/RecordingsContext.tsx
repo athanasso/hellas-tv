@@ -30,6 +30,7 @@ type RecordingsContextType = {
     channelName: string;
     channelLogo?: string | null;
     type: 'tv' | 'radio';
+    referrer?: string;
   }) => Promise<void>;
   stopRecording: () => Promise<RecordingItem | null>;
   deleteRecording: (id: string) => Promise<void>;
@@ -59,7 +60,19 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
               try {
                 const info = await FileSystem.getInfoAsync(item.fileUri);
                 if (info.exists) {
-                  validated.push(item);
+                  // Backfill mime for recordings saved before mimeType existed
+                  validated.push({
+                    ...item,
+                    mimeType:
+                      item.mimeType ||
+                      (item.type === 'radio'
+                        ? 'audio/mpeg'
+                        : item.fileUri.endsWith('.ts')
+                          ? 'video/mp2t'
+                          : item.fileUri.endsWith('.m3u8')
+                            ? 'application/x-mpegURL'
+                            : 'video/mp4'),
+                  });
                 }
               } catch {
                 // Skip missing files
@@ -91,6 +104,7 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
       channelName: string;
       channelLogo?: string | null;
       type: 'tv' | 'radio';
+      referrer?: string;
     }) => {
       if (sessionRef.current) {
         await sessionRef.current.stop();
@@ -111,6 +125,7 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
         channelName: params.channelName,
         channelLogo: params.channelLogo,
         type: params.type,
+        referrer: params.referrer,
         onProgress: (progress) => {
           setActiveRecording((prev) =>
             prev
@@ -194,10 +209,18 @@ export function RecordingsProvider({ children }: { children: ReactNode }) {
         throw new Error('Sharing is not available on this device');
       }
 
+      const mime =
+        item.mimeType ||
+        (item.type === 'radio' ? 'audio/mpeg' : 'video/mp4');
       await Sharing.shareAsync(item.fileUri, {
         dialogTitle: item.title,
-        mimeType: item.type === 'radio' ? 'audio/mpeg' : 'application/x-mpegURL',
-        UTI: item.type === 'radio' ? 'public.mp3' : 'public.m3u-playlist',
+        mimeType: mime,
+        UTI:
+          item.type === 'radio'
+            ? 'public.mp3'
+            : mime.includes('mp2t')
+              ? 'public.mpeg-2-transport-stream'
+              : 'public.mpeg-4',
       });
     },
     [recordings]

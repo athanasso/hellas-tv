@@ -27,6 +27,8 @@ type Props = {
   websiteFallback?: string | null;
   /** Channel display name */
   title?: string;
+  /** iptv-org channel id */
+  channelId?: string;
   /** Channel logo URL */
   logo?: string | null;
 };
@@ -38,6 +40,7 @@ export function LivePlayer({
   embedUrl,
   websiteFallback,
   title,
+  channelId,
   logo,
 }: Props) {
   const { t } = useLanguage();
@@ -154,6 +157,7 @@ export function LivePlayer({
           <RecordButton
             streamUrl={mode === 'hls' ? url : null}
             channelName={title || 'TV Channel'}
+            channelId={channelId}
             channelLogo={logo}
             type="tv"
             disabled={mode !== 'hls'}
