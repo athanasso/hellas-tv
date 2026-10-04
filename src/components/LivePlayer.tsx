@@ -1,6 +1,6 @@
 import { useEvent } from 'expo';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { isPictureInPictureSupported, useVideoPlayer, VideoView } from 'expo-video';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { CastPlayerOverlay, CastBarButton } from '@/components/CastControl';
 import { RecordButton } from '@/components/RecordButton';
 import { useLanguage } from '@/context/LanguageContext';
@@ -31,6 +31,8 @@ type Props = {
   channelId?: string;
   /** Channel logo URL */
   logo?: string | null;
+  /** PiP state change listener */
+  onPictureInPictureChange?: (active: boolean) => void;
 };
 
 type Mode = 'hls' | 'web';
@@ -42,8 +44,17 @@ export function LivePlayer({
   title,
   channelId,
   logo,
+  onPictureInPictureChange,
 }: Props) {
   const { t } = useLanguage();
+  const videoViewRef = useRef<VideoView>(null);
+  const pipSupported = useMemo(() => {
+    try {
+      return isPictureInPictureSupported();
+    } catch {
+      return false;
+    }
+  }, []);
   const canHls = Boolean(url);
   // Channels with direct streams use native playback; only offer web if a dedicated embedUrl exists.
   const canWeb = canHls ? Boolean(embedUrl) : Boolean(embedUrl || websiteFallback);
@@ -75,6 +86,19 @@ export function LivePlayer({
     );
   }
 
+  const handlePipPress = async () => {
+    if (mode !== 'hls') {
+      showAlert(t('player.pip'), t('player.pipNotSupported'));
+      return;
+    }
+    try {
+      await videoViewRef.current?.startPictureInPicture();
+    } catch (e) {
+      console.warn('[LivePlayer] startPictureInPicture failed:', e);
+      showAlert(t('player.pip'), t('player.pipNotSupported'));
+    }
+  };
+
   const handleEmbedCastPress = () => {
     showAlert(
       title ? `${title} · Chromecast` : 'Chromecast',
@@ -97,10 +121,12 @@ export function LivePlayer({
     <View style={styles.root}>
       {mode === 'hls' && url ? (
         <HlsPlayer
+          ref={videoViewRef}
           url={url}
           onError={() => setHlsFailed(true)}
           title={title}
           logo={logo}
+          onPictureInPictureChange={onPictureInPictureChange}
         />
       ) : canWeb ? (
         <WebFallbackPlayer
@@ -164,6 +190,31 @@ export function LivePlayer({
             disabledReason={t('rec.notSupported')}
             size="compact"
           />
+          {pipSupported && (
+            <Pressable
+              style={[
+                styles.pipBtn,
+                mode !== 'hls' && styles.pipBtnDisabled,
+              ]}
+              onPress={handlePipPress}
+              hitSlop={6}
+              accessibilityLabel={t('player.pip')}
+            >
+              <MaterialIcons
+                name="picture-in-picture-alt"
+                size={16}
+                color={mode !== 'hls' ? colors.textMuted : colors.text}
+              />
+              <Text
+                style={[
+                  styles.pipText,
+                  mode !== 'hls' && styles.pipTextDisabled,
+                ]}
+              >
+                {t('player.pip')}
+              </Text>
+            </Pressable>
+          )}
           <CastBarButton
             onPressOverride={!canHls ? handleEmbedCastPress : undefined}
           />
@@ -489,19 +540,23 @@ function WebFallbackPlayer({
   );
 }
 
-function HlsPlayer({
-  url,
-  onError,
-  title,
-  logo,
-}: {
-  url: string;
-  onError: () => void;
-  title?: string;
-  logo?: string | null;
-}) {
+const HlsPlayer = forwardRef<
+  VideoView,
+  {
+    url: string;
+    onError: () => void;
+    title?: string;
+    logo?: string | null;
+    onPictureInPictureChange?: (active: boolean) => void;
+  }
+>(function HlsPlayer(
+  { url, onError, title, logo, onPictureInPictureChange },
+  ref
+) {
   const { t } = useLanguage();
   const [isCasting, setIsCasting] = useState(false);
+  const isPiPRef = useRef(false);
+
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.staysActiveInBackground = false;
@@ -534,12 +589,14 @@ function HlsPlayer({
     }
   }, [url, player]);
 
-  // Release audio focus and native decoder lock on unmount
+  // Release audio focus and native decoder lock on unmount (unless active in PiP)
   useEffect(() => {
     return () => {
-      try {
-        player.pause();
-      } catch {}
+      if (!isPiPRef.current) {
+        try {
+          player.pause();
+        } catch {}
+      }
     };
   }, [player]);
 
@@ -579,6 +636,7 @@ function HlsPlayer({
   return (
     <View style={styles.wrap}>
       <VideoView
+        ref={ref}
         style={styles.video}
         player={player}
         fullscreenOptions={{
@@ -587,6 +645,15 @@ function HlsPlayer({
           autoExitOnRotate: true,
         }}
         allowsPictureInPicture
+        startsPictureInPictureAutomatically
+        onPictureInPictureStart={() => {
+          isPiPRef.current = true;
+          onPictureInPictureChange?.(true);
+        }}
+        onPictureInPictureStop={() => {
+          isPiPRef.current = false;
+          onPictureInPictureChange?.(false);
+        }}
         contentFit="contain"
         nativeControls
       />
@@ -607,7 +674,7 @@ function HlsPlayer({
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   root: {
@@ -646,6 +713,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  pipBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  pipBtnDisabled: {
+    opacity: 0.45,
+  },
+  pipText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  pipTextDisabled: {
+    color: colors.textMuted,
   },
   modeBar: {
     flexDirection: 'row',

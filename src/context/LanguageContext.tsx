@@ -144,6 +144,8 @@ const TRANSLATIONS = {
     'player.webUnavailable': 'Μη διαθέσιμος ιστότοπος',
     'player.webUnavailableBody': 'Δεν ήταν δυνατή η φόρτωση του ιστότοπου στο πρόγραμμα αναπαραγωγής.',
     'player.unavailable': 'Μη διαθέσιμη αναπαραγωγή',
+    'player.pip': 'PiP',
+    'player.pipNotSupported': 'Η λειτουργία Picture in Picture δεν υποστηρίζεται σε αυτή τη συσκευή',
 
     // Cast
     'cast.castingTo': 'Μετάδοση σε',
@@ -310,6 +312,8 @@ const TRANSLATIONS = {
     'player.webUnavailable': 'Website unavailable',
     'player.webUnavailableBody': 'The channel website could not be loaded inside the player.',
     'player.unavailable': 'Playback unavailable',
+    'player.pip': 'PiP',
+    'player.pipNotSupported': 'Picture in Picture is not supported on this device',
 
     // Cast
     'cast.castingTo': 'Casting to',

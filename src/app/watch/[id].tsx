@@ -39,6 +39,7 @@ export default function WatchScreen() {
   const fav = channel ? isFavorite(channel.id) : false;
 
   const [isFocused, setIsFocused] = useState(true);
+  const [isPiP, setIsPiP] = useState(false);
   const [resolved, setResolved] = useState<OfficialPlayback | null>(null);
   const [resolving, setResolving] = useState(false);
 
@@ -161,7 +162,7 @@ export default function WatchScreen() {
               {t('watch.checkingWebsite')}
             </Text>
           </View>
-        ) : isFocused ? (
+        ) : (isFocused || isPiP) ? (
           <LivePlayer
             url={playbackUrl}
             embedUrl={embedUrl}
@@ -169,6 +170,7 @@ export default function WatchScreen() {
             title={channel.name}
             channelId={channel.id}
             logo={Array.isArray(logo) ? logo[0] : (typeof logo === 'string' ? logo : undefined)}
+            onPictureInPictureChange={setIsPiP}
           />
         ) : null}
 

@@ -5,7 +5,10 @@ Live TV & radio for **Greece** and **Cyprus** — Expo/React Native app with cha
 ## Features
 
 - **Greek & Cypriot TV** from iptv-org (National / Cyprus filters)
-- **Radio** (GR + CY) via radio-browser.info
+- **Radio** (GR + CY) via radio-browser.info with station favorites
+- **Picture-in-Picture (PiP)** for live streams and recordings (one-tap button + auto-PiP on app minimize)
+- **DVR / Stream Recording**: capture live TV (.mp4) and radio (.mp3) for offline playback, with sharing and save-to-device gallery/storage options
+- **Chromecast** streaming support for TV broadcasts
 - **Official website embeds** for majors (Mega, ERTFLIX, Open, SKAI, Mad…)
 - **HLS + website fallback** player (`expo-video` + WebView)
 - **Favorites**, search, category chips
@@ -16,7 +19,7 @@ Live TV & radio for **Greece** and **Cyprus** — Expo/React Native app with cha
 
 - Expo SDK 57 + Expo Router
 - TypeScript
-- `expo-video`, `expo-image`, `expo-linear-gradient`, AsyncStorage
+- `expo-video`, `expo-image`, `expo-media-library`, `react-native-google-cast`, `expo-linear-gradient`, AsyncStorage
 
 ## Run
 

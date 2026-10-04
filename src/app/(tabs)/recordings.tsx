@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { ChannelLogo } from '@/components/ChannelLogo';
 import { useRecordings } from '@/context/RecordingsContext';
@@ -335,6 +335,7 @@ function PlayerModal({
   isSaving?: boolean;
 }) {
   const { t } = useLanguage();
+  const videoRef = useState<VideoView | null>(null);
   const player = useVideoPlayer(item.fileUri, (p) => {
     p.loop = false;
     p.staysActiveInBackground = false;
@@ -376,6 +377,19 @@ function PlayerModal({
               <Ionicons name="download-outline" size={22} color={colors.white} />
             )}
           </Pressable>
+          <Pressable
+            onPress={async () => {
+              try {
+                await (videoRef[0] as VideoView | null)?.startPictureInPicture();
+              } catch (e) {
+                console.warn('[PlayerModal] PiP failed:', e);
+              }
+            }}
+            style={styles.closeBtn}
+            hitSlop={12}
+          >
+            <MaterialIcons name="picture-in-picture-alt" size={22} color={colors.white} />
+          </Pressable>
           <Pressable onPress={onShare} style={styles.closeBtn} hitSlop={12}>
             <Ionicons name="share-outline" size={22} color={colors.white} />
           </Pressable>
@@ -383,10 +397,13 @@ function PlayerModal({
 
         <View style={styles.playerBody}>
           <VideoView
+            ref={(r) => videoRef[1](r)}
             player={player}
             style={styles.videoPlayer}
             nativeControls
             contentFit="contain"
+            allowsPictureInPicture
+            startsPictureInPictureAutomatically
           />
         </View>
       </View>
