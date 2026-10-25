@@ -10,14 +10,8 @@ import { useEffect } from 'react';
 import { colors } from '@/theme/colors';
 import { useOccasionalPlayReviewPrompt } from '@/hooks/useOccasionalPlayReviewPrompt';
 
-// Ad initialization & UMP consent (safe for Expo Go)
-let mobileAdsInit: any = null;
-let AdsConsentModule: any = null;
-try {
-  const ads = require('react-native-google-mobile-ads');
-  mobileAdsInit = ads.default;
-  AdsConsentModule = ads.AdsConsent;
-} catch {}
+import mobileAdsInit, { AdsConsent as AdsConsentModule } from '@/services/ads';
+
 
 SplashScreen.setOptions({
   duration: 400,
