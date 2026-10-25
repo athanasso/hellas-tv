@@ -12,8 +12,10 @@
       "resizeMode": "contain",
       "backgroundColor": "#002168"
     },
+    "newArchEnabled": true,
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "reactCompiler": true
     },
     "plugins": [
       "expo-router",
@@ -47,6 +49,26 @@
           "photosPermission": "Allow Hellas TV to save your stream recordings to your device.",
           "savePhotosPermission": "Allow Hellas TV to save your stream recordings to your device.",
           "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      "./plugins/withProguardRules",
+      "./plugins/withJvmArgs",
+      "./plugins/withAndroidEdgeToEdgeCompat",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true
+          }
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-7276304756319433~9974665079",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true
         }
       ]
     ],

@@ -6,7 +6,18 @@ import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
 import { ChannelsProvider } from '@/context/ChannelsContext';
 import { FavoritesProvider } from '@/context/FavoritesContext';
 import { RecordingsProvider } from '@/context/RecordingsContext';
+import { useEffect } from 'react';
 import { colors } from '@/theme/colors';
+import { useOccasionalPlayReviewPrompt } from '@/hooks/useOccasionalPlayReviewPrompt';
+
+// Ad initialization & UMP consent (safe for Expo Go)
+let mobileAdsInit: any = null;
+let AdsConsentModule: any = null;
+try {
+  const ads = require('react-native-google-mobile-ads');
+  mobileAdsInit = ads.default;
+  AdsConsentModule = ads.AdsConsent;
+} catch {}
 
 SplashScreen.setOptions({
   duration: 400,
@@ -14,6 +25,22 @@ SplashScreen.setOptions({
 });
 
 export default function RootLayout() {
+  useEffect(() => {
+    if (!mobileAdsInit) return;
+    const initAds = async () => {
+      try {
+        await AdsConsentModule?.gatherConsent?.();
+        await Promise.race([
+          mobileAdsInit().initialize(),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      } catch (err: any) {
+        console.warn('[AdMob UMP] Init failed:', err?.message);
+      }
+    };
+    initAds();
+  }, []);
+
   return (
     <LanguageProvider>
       <ChannelsProvider>
@@ -29,6 +56,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { t } = useLanguage();
+  useOccasionalPlayReviewPrompt();
 
   return (
     <>
