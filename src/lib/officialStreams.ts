@@ -33,6 +33,20 @@ export const OFFICIAL_PLAYBACK: Record<string, OfficialPlayback> = {
     label: 'Mega official live',
   },
 
+  // SPORT FM TV official OTT live players (https://www.sportfmtv.gr)
+  'SportFMTV1.gr': {
+    kind: 'embed',
+    url: 'https://www.sportfmtv.gr/app-player/sport-fm-linear-channel-1',
+    referrer: 'https://www.sportfmtv.gr/',
+    label: 'SPORT FM TV 1 live',
+  },
+  'SportFMTV2.gr': {
+    kind: 'embed',
+    url: 'https://www.sportfmtv.gr/app-player/sport-fm-linear-channel-2',
+    referrer: 'https://www.sportfmtv.gr/',
+    label: 'SPORT FM TV 2 Basketball live',
+  },
+
   // ERT official direct HLS streams (Broadpeak CDN)
   'ERT1.gr': {
     kind: 'hls',

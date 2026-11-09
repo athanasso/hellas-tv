@@ -294,7 +294,7 @@ true;
 const ISOLATE_STREAM_SCRIPT = `
 (function() {
   try {
-    var p = document.querySelector('video, iframe[src*="vindral"], iframe[src*="player"], .playerContainer, #kPlayerContainer, .channels-live-wrapper, .embed_video, .theplayer');
+    var p = document.querySelector('video, iframe[src*="vindral"], iframe[src*="player"], .playerContainer, #kPlayerContainer, .channels-live-wrapper, .embed_video, .theplayer, .player-area');
     if (p) {
       try {
         p.scrollIntoView({ behavior: 'instant', block: 'center' });

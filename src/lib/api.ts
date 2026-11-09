@@ -62,6 +62,8 @@ export const EXTRA_ALLOWED_CHANNEL_IDS = new Set([
   'KissKissTV.it',
   'ERTSports4.gr',
   'ERTSports5.gr',
+  'SportFMTV1.gr',
+  'SportFMTV2.gr',
 ]);
 
 const SYNTHETIC_CHANNELS: Channel[] = [
@@ -102,6 +104,62 @@ const SYNTHETIC_CHANNELS: Channel[] = [
     replaced_by: '',
     website: 'https://www.ertflix.gr',
     logo: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/ERT_Sports_logo.svg',
+  },
+  {
+    id: 'SportFMTV2.gr',
+    name: 'SPORT FM TV 2 (Basketball)',
+    alt_names: [
+      'SPORT FM TV 2',
+      'ΣΠΟΡ FM TV 2',
+      'Sport FM TV Basketball',
+      'SportFM Basketball',
+      'Sport FM 2',
+      'Μπάσκετ',
+      'Basketball',
+    ],
+    network: 'SPORT FM',
+    owners: ['SPORT FM'],
+    country: 'GR',
+    subdivision: 'Attica',
+    city: 'Athens',
+    broadcast_area: ['gr'],
+    languages: ['ell'],
+    categories: ['sports'],
+    is_nsfw: false,
+    launched: '2024-01-01',
+    closed: '',
+    replaced_by: '',
+    website: 'https://www.sportfmtv.gr/media-video/sport-fm-linear-channel-2',
+    logo: 'https://images.ctfassets.net/4jepypi6v8wj/media_1r5k8b1/196361a19759c906aac64c43142fc8b4/1790853579296-SportFM_TV2_logo_1024.jpg',
+  },
+  {
+    id: 'SportFMTV1.gr',
+    name: 'SPORT FM TV 1 (Football)',
+    alt_names: [
+      'SPORT FM TV 1',
+      'SPORT FM TV',
+      'ΣΠΟΡ FM TV 1',
+      'ΣΠΟΡ FM TV',
+      'Sport FM TV 1',
+      'SportFM Football',
+      'Sport FM 1',
+      'Ποδόσφαιρο',
+      'Football',
+    ],
+    network: 'SPORT FM',
+    owners: ['SPORT FM'],
+    country: 'GR',
+    subdivision: 'Attica',
+    city: 'Athens',
+    broadcast_area: ['gr'],
+    languages: ['ell'],
+    categories: ['sports'],
+    is_nsfw: false,
+    launched: '2024-01-01',
+    closed: '',
+    replaced_by: '',
+    website: 'https://www.sportfmtv.gr/media-video/sport-fm-linear-channel-1',
+    logo: 'https://images.ctfassets.net/4jepypi6v8wj/media_1xos3h0/c928134e3557f1776d8b32cffee3e181/1790853550217-SportFM_TV1_logo_1024.jpg',
   },
 ];
 
@@ -228,6 +286,8 @@ export const CATEGORY_OVERRIDES: Record<string, string> = {
   'ERTKids.gr': 'kids', // Children's programming
   'ERTSports4.gr': 'sports', // ERT Sports 4
   'ERTSports5.gr': 'sports', // ERT Sports 5
+  'SportFMTV1.gr': 'sports', // SPORT FM TV 1 Football
+  'SportFMTV2.gr': 'sports', // SPORT FM TV 2 Basketball
   'AlertTV.gr': 'news', // News & talk
   'DELTATV.gr': 'news', // Regional Thrace / Evros news
   'CenterTV.gr': 'general', // Regional Eastern Macedonia

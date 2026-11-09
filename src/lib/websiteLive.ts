@@ -29,6 +29,7 @@ const KNOWN_LIVE_URLS: Record<string, string> = {
   'star.gr': 'https://www.star.gr/tv/live-stream',
   'ert.gr': 'https://www.ertflix.gr/live',
   'action24.gr': 'https://www.action24.gr/live-stream/',
+  'sportfmtv.gr': 'https://www.sportfmtv.gr/media-video/sport-fm-linear-channel-2',
 };
 
 const ERT_CHANNEL_PAGES: Record<string, string> = {
@@ -61,6 +62,8 @@ const VERIFIED_CHANNEL_PAGES: Record<string, string> = {
   'OneChannel.gr': 'https://1channel.gr/live/',
   'NaftemporikiTV.gr': 'https://www.naftemporiki.gr/ntv/',
   'MadTV.gr': 'https://www.mad.gr/madtv/',
+  'SportFMTV1.gr': 'https://www.sportfmtv.gr/media-video/sport-fm-linear-channel-1',
+  'SportFMTV2.gr': 'https://www.sportfmtv.gr/media-video/sport-fm-linear-channel-2',
 };
 
 /**
@@ -200,6 +203,76 @@ async function fetchText(url: string): Promise<{ url: string; html: string } | n
   }
 }
 
+const SPORT_FM_CONTENT_IDS: Record<string, string> = {
+  'SportFMTV1.gr': '6649e847-98ff-425e-b3c7-22e998b41d79',
+  'SportFMTV2.gr': '2a05abde-b35b-4334-8eb8-f55e14880306',
+};
+
+const SPORT_FM_APPSYNC = {
+  url: 'https://vh33zrthcffldaeiaea5snvuem.appsync-api.eu-central-1.amazonaws.com/graphql',
+  apiKey: 'da2-ida73mk7drfhzi67dyh76odb6a',
+  tenantId: 'VENUE_PAO',
+};
+
+const sportFmCache = new Map<string, { playback: OfficialPlayback; expiresAt: number }>();
+
+async function resolveSportFmLive(channelId: string): Promise<OfficialPlayback | null> {
+  const contentId = SPORT_FM_CONTENT_IDS[channelId];
+  if (!contentId) return null;
+
+  const cached = sportFmCache.get(channelId);
+  if (cached && Date.now() < cached.expiresAt - 60_000) {
+    return cached.playback;
+  }
+
+  try {
+    const mutation = `
+      mutation {
+        startPublicPlayback(
+          tenant_id: "${SPORT_FM_APPSYNC.tenantId}"
+          content_id: "${contentId}"
+          device_type: "WEB"
+          platform: "BROWSER"
+        ) {
+          cast_hls_manifest_url
+          expires_at
+        }
+      }
+    `;
+
+    const res = await fetch(SPORT_FM_APPSYNC.url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': SPORT_FM_APPSYNC.apiKey,
+      },
+      body: JSON.stringify({ query: mutation }),
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    const result = data?.data?.startPublicPlayback;
+    const manifestUrl: string | undefined = result?.cast_hls_manifest_url;
+    if (manifestUrl) {
+      const expiresAt = result.expires_at
+        ? new Date(result.expires_at).getTime()
+        : Date.now() + 3 * 3600_000;
+      const playback: OfficialPlayback = {
+        kind: 'hls',
+        url: manifestUrl,
+        referrer: 'https://www.sportfmtv.gr/',
+        label: channelId === 'SportFMTV2.gr' ? 'SPORT FM TV 2 Basketball live' : 'SPORT FM TV 1 live',
+      };
+      sportFmCache.set(channelId, { playback, expiresAt });
+      return playback;
+    }
+  } catch (err) {
+    console.warn(`[SportFM] startPublicPlayback failed for ${channelId}:`, err);
+  }
+  return null;
+}
+
 /**
  * Resolve a public live playback source for a channel using:
  * 1) curated official HLS overrides
@@ -211,6 +284,11 @@ export async function resolveWebsiteLive(
 ): Promise<OfficialPlayback | null> {
   const official = getOfficialPlayback(channel.id);
   if (official?.kind === 'hls') return official;
+
+  if (channel.id in SPORT_FM_CONTENT_IDS) {
+    const sportFmStream = await resolveSportFmLive(channel.id);
+    if (sportFmStream) return sportFmStream;
+  }
 
   const verifiedPage = VERIFIED_CHANNEL_PAGES[channel.id];
   const origin = originOf(channel.website || '');

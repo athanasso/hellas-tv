@@ -45,6 +45,8 @@ const EXTRA_LOGO_CHANNELS = new Set([
   'KissKissTV.it',
   'ERTSports4.gr',
   'ERTSports5.gr',
+  'SportFMTV1.gr',
+  'SportFMTV2.gr',
 ]);
 
 /** Pick the best logo URL per channel id from iptv-org logos.json */
@@ -117,6 +119,14 @@ export function resolveLogoUrl(logo: string | null | undefined, website?: string
 
 /** High-resolution verified logos for Greek & Cypriot broadcasters */
 export const CURATED_LOGOS: Record<string, string[]> = {
+  'SportFMTV1.gr': [
+    'https://images.ctfassets.net/4jepypi6v8wj/media_1xos3h0/c928134e3557f1776d8b32cffee3e181/1790853550217-SportFM_TV1_logo_1024.jpg',
+    'https://static.yinzcam.com/api/venues/pao/prod/assets/channel-logos/channel-1.svg',
+  ],
+  'SportFMTV2.gr': [
+    'https://images.ctfassets.net/4jepypi6v8wj/media_1r5k8b1/196361a19759c906aac64c43142fc8b4/1790853579296-SportFM_TV2_logo_1024.jpg',
+    'https://static.yinzcam.com/api/venues/pao/prod/assets/channel-logos/channel-2.svg',
+  ],
   'ANT1.gr': [
     'https://www.antenna.gr/images/Logo_ANT1_black.png',
     'https://www.antenna.gr/images/logo.svg',

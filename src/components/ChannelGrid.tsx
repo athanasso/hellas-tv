@@ -48,10 +48,12 @@ export function ChannelGrid({
   }, [channels]);
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return channels.filter((channel) => {
-      const matchesSearch = channel.name
-        .toLowerCase()
-        .includes(query.trim().toLowerCase());
+      const matchesSearch =
+        !q ||
+        channel.name.toLowerCase().includes(q) ||
+        channel.alt_names?.some((alt) => alt.toLowerCase().includes(q));
       if (!matchesSearch) return false;
 
       if (category === 'All') return true;
