@@ -13,6 +13,11 @@ const KEEP_BLOCK = `
 -dontwarn com.google.android.gms.**
 -keep class com.revenuecat.purchases.** { *; }
 -dontwarn com.revenuecat.purchases.**
+-keep class androidx.car.app.** { *; }
+-keep interface androidx.car.app.** { *; }
+-dontwarn androidx.car.app.**
+-keep class com.athanasso.hellascyprustvradio.car.** { *; }
+-dontwarn android.support.v4.media.**
 -keepclasseswithmembernames class * {
     native <methods>;
 }

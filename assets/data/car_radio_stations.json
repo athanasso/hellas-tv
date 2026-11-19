@@ -1,0 +1,205 @@
+[
+  {
+    "id": "sportfm-946",
+    "name": "bwin ΣΠΟΡ FM 94.6",
+    "url": "https://sportfm.live24.gr/sportfm7712",
+    "subtitle": "Αθλητικά, Σπορ, Ειδήσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "realfm-978",
+    "name": "Real FM 97.8",
+    "url": "https://realfm.live24.gr/realfm",
+    "subtitle": "Ενημέρωση & Πολιτική",
+    "countryCode": "GR"
+  },
+  {
+    "id": "meganews-1046",
+    "name": "Mega News 104.6",
+    "url": "https://nmcdn-ea00263bf2fa4959b1207c5b169d1517.msvdn.net/icecastRelay/S92303783/lih0S0uubyJi/icecast",
+    "subtitle": "Ειδήσεις 24/7",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ert-proto",
+    "name": "ΕΡΤ Πρώτο Πρόγραμμα",
+    "url": "https://radiostreaming.ert.gr/ert-proto",
+    "subtitle": "Εθνικό Πρόγραμμα Ειδήσεων",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ert-erasport",
+    "name": "ΕΡΤ ΕΡΑ ΣΠΟΡ",
+    "url": "https://radiostreaming.ert.gr/ert-erasport",
+    "subtitle": "Εθνικό Αθλητικό Ραδιόφωνο",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ert-deytero",
+    "name": "ΕΡΤ Δεύτερο Πρόγραμμα",
+    "url": "https://radiostreaming.ert.gr/ert-deftero",
+    "subtitle": "Ελληνική Μουσική & Πολιτισμός",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ert-trito",
+    "name": "ΕΡΤ Τρίτο Πρόγραμμα",
+    "url": "https://radiostreaming.ert.gr/ert-trito",
+    "subtitle": "Κλασική Μουσική & Θέατρο",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ert-kosmos",
+    "name": "ΕΡΤ Kosmos 93.6",
+    "url": "https://radiostreaming.ert.gr/ert-kosmos",
+    "subtitle": "World Music, Jazz, Soul",
+    "countryCode": "GR"
+  },
+  {
+    "id": "rythmos-949",
+    "name": "Ρυθμός 94.9",
+    "url": "http://stream.radiojar.com/aw1w2xfx1vduv",
+    "subtitle": "Ελληνικές Επιτυχίες",
+    "countryCode": "GR"
+  },
+  {
+    "id": "sfera-1022",
+    "name": "Sfera 102.2",
+    "url": "https://sfera.live24.gr/sfera4132",
+    "subtitle": "Ελληνικό Pop & Λαϊκό",
+    "countryCode": "GR"
+  },
+  {
+    "id": "diesi-1013",
+    "name": "Δίεση 101.3",
+    "url": "https://n05a-eu.rcs.revma.com/gkfwrhqxbfhvv",
+    "subtitle": "Έντεχνο & Καλό Ελληνικό Τραγούδι",
+    "countryCode": "GR"
+  },
+  {
+    "id": "melodia-992",
+    "name": "Μελωδία 99.2",
+    "url": "https://stream.radiojar.com/melodia992",
+    "subtitle": "Έντεχνο Ελληνικό Τραγούδι",
+    "countryCode": "GR"
+  },
+  {
+    "id": "redfm-963",
+    "name": "Red FM 96.3",
+    "url": "https://stream.radiojar.com/redfm963",
+    "subtitle": "Classic & Modern Rock",
+    "countryCode": "GR"
+  },
+  {
+    "id": "pepper-966",
+    "name": "Pepper 96.6",
+    "url": "https://stream.radiojar.com/pepper",
+    "subtitle": "Eclectic, Indie, Alternative",
+    "countryCode": "GR"
+  },
+  {
+    "id": "kissfm-1006",
+    "name": "KISS FM 100.6",
+    "url": "http://live.radiokiss.gr/kissfm1006hq.mp3",
+    "subtitle": "Pop, Dance, 80s, 90s, 00s",
+    "countryCode": "GR"
+  },
+  {
+    "id": "dromos-898",
+    "name": "Δρόμος 89.8",
+    "url": "https://dromos898.live24.gr/dromos898",
+    "subtitle": "Ελληνικές Επιτυχίες",
+    "countryCode": "GR"
+  },
+  {
+    "id": "derti-986",
+    "name": "Derti 98.6",
+    "url": "http://derti.live24.gr/derty1000",
+    "subtitle": "Αυθεντικό Λαϊκό",
+    "countryCode": "GR"
+  },
+  {
+    "id": "mad-1062",
+    "name": "Mad Radio 106.2",
+    "url": "http://mediaserver.mad.tv/stream",
+    "subtitle": "Top 40 & Dance Hits",
+    "countryCode": "GR"
+  },
+  {
+    "id": "psyndora-chillout",
+    "name": "Psyndora Chillout",
+    "url": "http://cast.magicstreams.gr:9125/stream",
+    "subtitle": "Ambient & Chillout",
+    "countryCode": "GR"
+  },
+  {
+    "id": "en-lefko-877",
+    "name": "En Lefko 87.7",
+    "url": "https://stream.radiojar.com/enlefko877",
+    "subtitle": "Alternative, Electronica, Pop",
+    "countryCode": "GR"
+  },
+  {
+    "id": "hit-889",
+    "name": "HiT 88.9",
+    "url": "https://stream.radiojar.com/hit889",
+    "subtitle": "Pop, Feelgood Hits",
+    "countryCode": "GR"
+  },
+  {
+    "id": "galaxy-92",
+    "name": "Galaxy 92 FM",
+    "url": "https://galaxy.live24.gr/galaxy920",
+    "subtitle": "Soft Rock, Pop Classics",
+    "countryCode": "GR"
+  },
+  {
+    "id": "superfm-cy",
+    "name": "Super FM Cyprus",
+    "url": "https://stream.superfmradio.com:8443/superfm",
+    "subtitle": "Το #1 Μουσικό Ραδιόφωνο της Κύπρου",
+    "countryCode": "CY"
+  },
+  {
+    "id": "rik-proto",
+    "name": "ΡΙΚ Πρώτο Πρόγραμμα",
+    "url": "https://stream.rik.cy/live/proto/playlist.m3u8",
+    "subtitle": "Κρατική Ραδιοφωνία Κύπρου · Ειδήσεις",
+    "countryCode": "CY"
+  },
+  {
+    "id": "rik-trito",
+    "name": "ΡΙΚ Τρίτο Πρόγραμμα",
+    "url": "https://stream.rik.cy/live/trito/playlist.m3u8",
+    "subtitle": "Κρατική Ραδιοφωνία Κύπρου · Μουσική",
+    "countryCode": "CY"
+  },
+  {
+    "id": "sfera-cy",
+    "name": "Sfera 96.8 Κύπρου",
+    "url": "https://stream.sferaradio.com:8443/sferacy",
+    "subtitle": "Ελληνική Μουσική στην Κύπρο",
+    "countryCode": "CY"
+  },
+  {
+    "id": "deejay-cy",
+    "name": "DeeJay 93.5 Cyprus",
+    "url": "https://stream.deejayradio.com:8443/deejay",
+    "subtitle": "Dance & Modern Hits",
+    "countryCode": "CY"
+  },
+  {
+    "id": "diesi-cy",
+    "name": "Δίεση 101.1 Κύπρου",
+    "url": "http://r1.cloudskep.com/radio/diesi/icecast.audio",
+    "subtitle": "Έντεχνο Ελληνικό Τραγούδι",
+    "countryCode": "CY"
+  },
+  {
+    "id": "kanali6-cy",
+    "name": "Κανάλι 6 Λεμεσός",
+    "url": "https://stream.kanali6.com.cy:8443/kanali6",
+    "subtitle": "Ενημέρωση & Πολιτισμός",
+    "countryCode": "CY"
+  }
+]

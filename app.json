@@ -55,6 +55,7 @@
       "./plugins/withProguardRules",
       "./plugins/withJvmArgs",
       "./plugins/withAndroidEdgeToEdgeCompat",
+      "./plugins/withAndroidAuto",
       [
         "expo-build-properties",
         {

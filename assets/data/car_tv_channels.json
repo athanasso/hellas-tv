@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ERT1.gr",
+    "name": "ERT 1",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT1/default/index.m3u8",
+    "subtitle": "Εθνική Δημόσια Τηλεόραση · Ειδήσεις & Ψυχαγωγία",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERTNews.gr",
+    "name": "ERT News",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8",
+    "subtitle": "24/7 Ειδήσεις & Ενημέρωση",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERTSports1.gr",
+    "name": "ERT Sports 1",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports1/default/index.m3u8",
+    "subtitle": "Αθλητικά γεγονότα & μεταδόσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERTSports2.gr",
+    "name": "ERT Sports 2",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports2/default/index.m3u8",
+    "subtitle": "Αθλητικά γεγονότα & μεταδόσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERT2.gr",
+    "name": "ERT 2",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT2/default/index.m3u8",
+    "subtitle": "Πολιτισμός, Τέχνες & Ντοκιμαντέρ",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERT3.gr",
+    "name": "ERT 3",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT3/default/index.m3u8",
+    "subtitle": "Περιφερειακή & Αθλητική Ενημέρωση",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ERTWorld.gr",
+    "name": "ERT World",
+    "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8",
+    "subtitle": "Απόδημος Ελληνισμός & Διεθνή",
+    "countryCode": "GR"
+  },
+  {
+    "id": "EuronewsGreek.fr",
+    "name": "Euronews Greek",
+    "url": "https://euronews-greek.amagi.tv/playlist.m3u8",
+    "subtitle": "Ευρωπαϊκές & Παγκόσμιες Ειδήσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "SportFMTV1.gr",
+    "name": "SPORT FM TV 1",
+    "url": "https://d1uuspfe6udary.cloudfront.net/out/v1/venue-pao/ch1/live/master.m3u8",
+    "subtitle": "Ποδόσφαιρο & Αθλητική Ενημέρωση",
+    "countryCode": "GR"
+  },
+  {
+    "id": "SportFMTV2.gr",
+    "name": "SPORT FM TV 2",
+    "url": "https://d1uuspfe6udary.cloudfront.net/out/v1/venue-pao/ch2/live/master.m3u8",
+    "subtitle": "Μπάσκετ & EuroLeague",
+    "countryCode": "GR"
+  }
+]
