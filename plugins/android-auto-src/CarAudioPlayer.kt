@@ -94,6 +94,11 @@ object CarAudioPlayer {
         }
     }
 
+    fun getMediaSession(context: Context): MediaSessionCompat {
+        ensureMediaSession(context)
+        return mediaSession!!
+    }
+
     private fun ensureMediaSession(context: Context) {
         if (mediaSession != null) return
 

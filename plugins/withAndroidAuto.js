@@ -91,6 +91,31 @@ function withAndroidAuto(config) {
       });
     }
 
+    // Ensure MediaBrowserService (native Android Auto audio service)
+    const mediaServiceName = 'com.athanasso.hellascyprustvradio.car.GreekTvMediaBrowserService';
+    const hasMediaService = mainApplication.service.some(
+      (s) => s.$['android:name'] === mediaServiceName
+    );
+    if (!hasMediaService) {
+      mainApplication.service.push({
+        $: {
+          'android:name': mediaServiceName,
+          'android:exported': 'true',
+        },
+        'intent-filter': [
+          {
+            action: [
+              {
+                $: {
+                  'android:name': 'android.media.browse.MediaBrowserService',
+                },
+              },
+            ],
+          },
+        ],
+      });
+    }
+
     // Ensure CarAppService
     if (!mainApplication.service) {
       mainApplication.service = [];
@@ -152,13 +177,11 @@ function withAndroidAuto(config) {
       const resDir = path.join(platformRoot, 'app', 'src', 'main', 'res', 'xml');
       fs.mkdirSync(resDir, { recursive: true });
       const xmlPath = path.join(resDir, 'automotive_app_desc.xml');
-      if (!fs.existsSync(xmlPath)) {
-        fs.writeFileSync(
-          xmlPath,
-          `<?xml version="1.0" encoding="utf-8"?>\n<automotiveApp>\n    <uses name="template" />\n    <uses name="media" />\n</automotiveApp>\n`,
-          'utf8'
-        );
-      }
+      fs.writeFileSync(
+        xmlPath,
+        `<?xml version="1.0" encoding="utf-8"?>\n<automotiveApp>\n    <uses name="media" />\n</automotiveApp>\n`,
+        'utf8'
+      );
 
       // Ensure bundled stations & TV audio in assets
       const assetsDir = path.join(platformRoot, 'app', 'src', 'main', 'assets');
