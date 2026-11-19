@@ -77,6 +77,20 @@ function withAndroidAuto(config) {
       });
     }
 
+    // Ensure Google Mobile Ads meta-data fallback
+    const hasAdMob = mainApplication['meta-data'].some(
+      (m) => m.$['android:name'] === 'com.google.android.gms.ads.APPLICATION_ID'
+    );
+    if (!hasAdMob) {
+      mainApplication['meta-data'].push({
+        $: {
+          'android:name': 'com.google.android.gms.ads.APPLICATION_ID',
+          'android:value': 'ca-app-pub-7276304756319433~9974665079',
+          'tools:replace': 'android:value',
+        },
+      });
+    }
+
     // Ensure CarAppService
     if (!mainApplication.service) {
       mainApplication.service = [];
