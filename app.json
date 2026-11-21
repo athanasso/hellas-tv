@@ -63,14 +63,6 @@
             "enableProguardInReleaseBuilds": true
           }
         }
-      ],
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-7276304756319433~9974665079",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
-          "delayAppMeasurementInit": true
-        }
       ]
     ],
     "ios": {

@@ -10,31 +10,12 @@ import { useEffect } from 'react';
 import { colors } from '@/theme/colors';
 import { useOccasionalPlayReviewPrompt } from '@/hooks/useOccasionalPlayReviewPrompt';
 
-import mobileAdsInit, { AdsConsent as AdsConsentModule } from '@/services/ads';
-
-
 SplashScreen.setOptions({
   duration: 400,
   fade: true,
 });
 
 export default function RootLayout() {
-  useEffect(() => {
-    if (!mobileAdsInit) return;
-    const initAds = async () => {
-      try {
-        await AdsConsentModule?.gatherConsent?.();
-        await Promise.race([
-          mobileAdsInit().initialize(),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]);
-      } catch (err: any) {
-        console.warn('[AdMob UMP] Init failed:', err?.message);
-      }
-    };
-    initAds();
-  }, []);
-
   return (
     <LanguageProvider>
       <ChannelsProvider>
