@@ -36,6 +36,8 @@ function withAndroidAuto(config) {
       'android.permission.FOREGROUND_SERVICE',
       'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
       'android.permission.WAKE_LOCK',
+      'androidx.car.app.NAVIGATION_TEMPLATES',
+      'androidx.car.app.ACCESS_SURFACE',
     ];
     for (const perm of permissions) {
       const hasPerm = manifest['uses-permission'].some(
@@ -152,6 +154,11 @@ function withAndroidAuto(config) {
               {
                 $: {
                   'android:name': 'androidx.car.app.category.POI',
+                },
+              },
+              {
+                $: {
+                  'android:name': 'androidx.car.app.category.NAVIGATION',
                 },
               },
             ],

@@ -9,6 +9,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
+import android.view.Surface
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes as Media3AudioAttributes
 import androidx.media3.common.C
@@ -39,6 +40,7 @@ object CarAudioPlayer {
     private var mediaSession: MediaSessionCompat? = null
     private var currentStation: CarStation? = null
     private var currentState: State = State.STOPPED
+    private var activeVideoSurface: Surface? = null
 
     private val listeners = mutableSetOf<PlaybackStateListener>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,6 +57,13 @@ object CarAudioPlayer {
     fun getCurrentStation(): CarStation? = currentStation
     fun isPlaying(): Boolean = currentState == State.PLAYING
     fun isConnecting(): Boolean = currentState == State.CONNECTING
+
+    fun setVideoSurface(surface: Surface?) {
+        mainHandler.post {
+            activeVideoSurface = surface
+            exoPlayer?.setVideoSurface(surface)
+        }
+    }
 
     private fun notifyListeners() {
         mainHandler.post {
@@ -173,11 +182,19 @@ object CarAudioPlayer {
                     .setWakeMode(C.WAKE_MODE_NETWORK)
                     .build()
 
-                // Disable video tracks: Android Auto is audio-only, removes Surface requirement for live TV HLS streams
-                player.trackSelectionParameters = player.trackSelectionParameters
-                    .buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                    .build()
+                // If TV stream, enable video track for car screen surface rendering; disable for radio
+                if (station.isTvAudio) {
+                    player.trackSelectionParameters = player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                        .build()
+                    activeVideoSurface?.let { player.setVideoSurface(it) }
+                } else {
+                    player.trackSelectionParameters = player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                        .build()
+                }
 
                 player.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
