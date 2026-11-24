@@ -91,16 +91,21 @@ function withAndroidAuto(config) {
       });
     }
 
+    // Ensure usesCleartextTraffic for audio streams & redirects
+    mainApplication.$['android:usesCleartextTraffic'] = 'true';
+
     // Ensure MediaBrowserService (native Android Auto audio service)
     const mediaServiceName = 'com.athanasso.hellascyprustvradio.car.GreekTvMediaBrowserService';
-    const hasMediaService = mainApplication.service.some(
+    let mediaService = mainApplication.service ? mainApplication.service.find(
       (s) => s.$['android:name'] === mediaServiceName
-    );
-    if (!hasMediaService) {
-      mainApplication.service.push({
+    ) : null;
+    if (!mediaService) {
+      if (!mainApplication.service) mainApplication.service = [];
+      mediaService = {
         $: {
           'android:name': mediaServiceName,
           'android:exported': 'true',
+          'android:foregroundServiceType': 'mediaPlayback',
         },
         'intent-filter': [
           {
@@ -113,7 +118,10 @@ function withAndroidAuto(config) {
             ],
           },
         ],
-      });
+      };
+      mainApplication.service.push(mediaService);
+    } else {
+      mediaService.$['android:foregroundServiceType'] = 'mediaPlayback';
     }
 
     // Ensure CarAppService
@@ -160,7 +168,12 @@ function withAndroidAuto(config) {
     if (!config.modResults.contents.includes('androidx.car.app:app')) {
       config.modResults.contents = config.modResults.contents.replace(
         /dependencies\s*\{/,
-        `dependencies {\n    // Android Auto - Android for Cars App Library\n    implementation("androidx.car.app:app:1.4.0")\n    implementation("androidx.media:media:1.7.0")\n`
+        `dependencies {\n    // Android Auto - Android for Cars App Library\n    implementation("androidx.car.app:app:1.4.0")\n    implementation("androidx.media:media:1.7.0")\n    implementation("androidx.media3:media3-exoplayer:1.9.0")\n    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")\n`
+      );
+    } else if (!config.modResults.contents.includes('androidx.media3:media3-exoplayer')) {
+      config.modResults.contents = config.modResults.contents.replace(
+        /implementation\("androidx\.media:media:1\.7\.0"\)/,
+        `implementation("androidx.media:media:1.7.0")\n    implementation("androidx.media3:media3-exoplayer:1.9.0")\n    implementation("androidx.media3:media3-exoplayer-hls:1.9.0")`
       );
     }
     return config;

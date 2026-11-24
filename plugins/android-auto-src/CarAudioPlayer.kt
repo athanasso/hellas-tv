@@ -1,22 +1,27 @@
 package com.athanasso.hellascyprustvradio.car
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.media.MediaPlayer
+import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
+import androidx.core.content.ContextCompat
+import androidx.media3.common.AudioAttributes as Media3AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 
 object CarAudioPlayer {
     private const val TAG = "CarAudioPlayer"
+    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 HellasCyprusCar/1.0"
 
     enum class State {
         STOPPED,
@@ -30,42 +35,13 @@ object CarAudioPlayer {
         fun onPlaybackStateChanged(state: State, station: CarStation?)
     }
 
-    private var mediaPlayer: MediaPlayer? = null
+    private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSessionCompat? = null
-    private var audioManager: AudioManager? = null
-    private var audioFocusRequest: AudioFocusRequest? = null
-
     private var currentStation: CarStation? = null
     private var currentState: State = State.STOPPED
-    private var pausedByTransientLoss = false
 
     private val listeners = mutableSetOf<PlaybackStateListener>()
     private val mainHandler = Handler(Looper.getMainLooper())
-
-    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-        when (focusChange) {
-            AudioManager.AUDIOFOCUS_GAIN -> {
-                mediaPlayer?.setVolume(1.0f, 1.0f)
-                if (pausedByTransientLoss) {
-                    pausedByTransientLoss = false
-                    resume()
-                }
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                mediaPlayer?.setVolume(0.2f, 0.2f)
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                if (currentState == State.PLAYING) {
-                    pausedByTransientLoss = true
-                    pause()
-                }
-            }
-            AudioManager.AUDIOFOCUS_LOSS -> {
-                pausedByTransientLoss = false
-                stop()
-            }
-        }
-    }
 
     fun addListener(listener: PlaybackStateListener) {
         listeners.add(listener)
@@ -102,9 +78,7 @@ object CarAudioPlayer {
     private fun ensureMediaSession(context: Context) {
         if (mediaSession != null) return
 
-        audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-
-        mediaSession = MediaSessionCompat(context, "GreekTvMediaSession").apply {
+        mediaSession = MediaSessionCompat(context.applicationContext, "GreekTvMediaSession").apply {
             setFlags(
                 MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
                 MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS
@@ -124,46 +98,13 @@ object CarAudioPlayer {
         }
     }
 
-    private fun requestAudioFocus(): Boolean {
-        val am = audioManager ?: return false
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setAcceptsDelayedFocusGain(true)
-                .setOnAudioFocusChangeListener(focusChangeListener, mainHandler)
-                .build()
-            audioFocusRequest = req
-            am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        } else {
-            @Suppress("DEPRECATION")
-            am.requestAudioFocus(
-                focusChangeListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        }
-    }
-
-    private fun abandonAudioFocus() {
-        val am = audioManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
-        } else {
-            @Suppress("DEPRECATION")
-            am.abandonAudioFocus(focusChangeListener)
-        }
-    }
-
     private fun updateMediaSessionState(stateCode: Int) {
         val actions = PlaybackStateCompat.ACTION_PLAY or
                 PlaybackStateCompat.ACTION_PAUSE or
                 PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                PlaybackStateCompat.ACTION_STOP
+                PlaybackStateCompat.ACTION_STOP or
+                PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
 
         mediaSession?.setPlaybackState(
             PlaybackStateCompat.Builder()
@@ -184,94 +125,150 @@ object CarAudioPlayer {
     }
 
     fun play(context: Context, station: CarStation) {
-        ensureMediaSession(context)
+        mainHandler.post {
+            val appContext = context.applicationContext
+            ensureMediaSession(appContext)
 
-        // If already playing this station, do nothing
-        if (currentStation?.id == station.id && currentState == State.PLAYING) {
-            return
-        }
+            // If already playing this station, do nothing
+            if (currentStation?.id == station.id && currentState == State.PLAYING) {
+                return@post
+            }
 
-        stop()
+            stopInternal()
 
-        currentStation = station
-        currentState = State.CONNECTING
-        updateMediaSessionState(PlaybackStateCompat.STATE_BUFFERING)
-        notifyListeners()
+            currentStation = station
+            currentState = State.CONNECTING
+            updateMediaSessionState(PlaybackStateCompat.STATE_BUFFERING)
+            notifyListeners()
 
-        requestAudioFocus()
+            // Keep service alive & update notification
+            try {
+                val serviceIntent = Intent(appContext, GreekTvMediaBrowserService::class.java).apply {
+                    action = "com.athanasso.hellascyprustvradio.car.ACTION_PLAY"
+                }
+                ContextCompat.startForegroundService(appContext, serviceIntent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed starting GreekTvMediaBrowserService foreground service", e)
+            }
 
-        try {
-            val mp = MediaPlayer()
-            mediaPlayer = mp
+            try {
+                val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+                    .setUserAgent(USER_AGENT)
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(10000)
+                    .setReadTimeoutMs(15000)
 
-            mp.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
+                    .setDataSourceFactory(httpDataSourceFactory)
+
+                val audioAttributes = Media3AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build()
-            )
 
-            mp.setDataSource(context, Uri.parse(station.url))
+                val player = ExoPlayer.Builder(appContext)
+                    .setMediaSourceFactory(mediaSourceFactory)
+                    .setAudioAttributes(audioAttributes, true)
+                    .setHandleAudioBecomingNoisy(true)
+                    .setWakeMode(C.WAKE_MODE_NETWORK)
+                    .build()
 
-            mp.setOnPreparedListener { player ->
-                if (mediaPlayer == player) {
-                    player.start()
-                    currentState = State.PLAYING
-                    updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
-                    notifyListeners()
-                }
-            }
+                // Disable video tracks: Android Auto is audio-only, removes Surface requirement for live TV HLS streams
+                player.trackSelectionParameters = player.trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .build()
 
-            mp.setOnErrorListener { player, what, extra ->
-                Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra for ${station.name}")
-                if (mediaPlayer == player) {
-                    currentState = State.ERROR
-                    updateMediaSessionState(PlaybackStateCompat.STATE_ERROR)
-                    notifyListeners()
-                }
-                true
-            }
+                player.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        when (playbackState) {
+                            Player.STATE_BUFFERING -> {
+                                currentState = State.CONNECTING
+                                updateMediaSessionState(PlaybackStateCompat.STATE_BUFFERING)
+                                notifyListeners()
+                            }
+                            Player.STATE_READY -> {
+                                if (player.playWhenReady) {
+                                    currentState = State.PLAYING
+                                    updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
+                                } else {
+                                    currentState = State.PAUSED
+                                    updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
+                                }
+                                notifyListeners()
+                            }
+                            Player.STATE_ENDED -> {
+                                currentState = State.STOPPED
+                                updateMediaSessionState(PlaybackStateCompat.STATE_STOPPED)
+                                notifyListeners()
+                            }
+                            Player.STATE_IDLE -> {}
+                        }
+                    }
 
-            mp.setOnCompletionListener {
-                currentState = State.STOPPED
-                updateMediaSessionState(PlaybackStateCompat.STATE_STOPPED)
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying) {
+                            currentState = State.PLAYING
+                            updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
+                        } else if (player.playbackState == Player.STATE_READY) {
+                            currentState = State.PAUSED
+                            updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
+                        }
+                        notifyListeners()
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        Log.e(TAG, "ExoPlayer error for ${station.name}: ${error.errorCodeName} (${error.errorCode})", error)
+                        currentState = State.ERROR
+                        updateMediaSessionState(PlaybackStateCompat.STATE_ERROR)
+                        notifyListeners()
+                    }
+                })
+
+                val mediaItem = MediaItem.Builder()
+                    .setUri(Uri.parse(station.url))
+                    .build()
+
+                player.setMediaItem(mediaItem)
+                player.prepare()
+                player.playWhenReady = true
+                exoPlayer = player
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed initializing ExoPlayer for ${station.name}", e)
+                currentState = State.ERROR
+                updateMediaSessionState(PlaybackStateCompat.STATE_ERROR)
                 notifyListeners()
             }
-
-            mp.prepareAsync()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start playback for ${station.name}", e)
-            currentState = State.ERROR
-            updateMediaSessionState(PlaybackStateCompat.STATE_ERROR)
-            notifyListeners()
         }
     }
 
     fun pause() {
-        try {
-            if (currentState == State.PLAYING && mediaPlayer?.isPlaying == true) {
-                mediaPlayer?.pause()
-                currentState = State.PAUSED
-                updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
-                notifyListeners()
+        mainHandler.post {
+            try {
+                exoPlayer?.let { player ->
+                    player.playWhenReady = false
+                    currentState = State.PAUSED
+                    updateMediaSessionState(PlaybackStateCompat.STATE_PAUSED)
+                    notifyListeners()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error pausing", e)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error pausing", e)
         }
     }
 
     fun resume() {
-        try {
-            if (currentState == State.PAUSED && mediaPlayer != null) {
-                requestAudioFocus()
-                mediaPlayer?.start()
-                currentState = State.PLAYING
-                updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
-                notifyListeners()
+        mainHandler.post {
+            try {
+                exoPlayer?.let { player ->
+                    player.playWhenReady = true
+                    currentState = State.PLAYING
+                    updateMediaSessionState(PlaybackStateCompat.STATE_PLAYING)
+                    notifyListeners()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error resuming", e)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error resuming", e)
         }
     }
 
@@ -289,22 +286,24 @@ object CarAudioPlayer {
         }
     }
 
-    fun stop() {
+    private fun stopInternal() {
         try {
-            mediaPlayer?.let { mp ->
-                if (mp.isPlaying) {
-                    mp.stop()
-                }
-                mp.reset()
-                mp.release()
+            exoPlayer?.let { player ->
+                player.stop()
+                player.release()
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error stopping", e)
+            Log.w(TAG, "Error stopping player", e)
         } finally {
-            mediaPlayer = null
+            exoPlayer = null
+        }
+    }
+
+    fun stop() {
+        mainHandler.post {
+            stopInternal()
             currentState = State.STOPPED
             updateMediaSessionState(PlaybackStateCompat.STATE_STOPPED)
-            abandonAudioFocus()
             notifyListeners()
         }
     }

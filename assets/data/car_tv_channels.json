@@ -49,10 +49,66 @@
     "countryCode": "GR"
   },
   {
-    "id": "EuronewsGreek.fr",
-    "name": "Euronews Greek",
-    "url": "https://euronews-greek.amagi.tv/playlist.m3u8",
-    "subtitle": "Ευρωπαϊκές & Παγκόσμιες Ειδήσεις",
+    "id": "StarChannel.gr",
+    "name": "Star Channel",
+    "url": "https://livestar.siliconweb.com/media/star4/star4.m3u8",
+    "subtitle": "Ψυχαγωγία & Ειδήσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "OpenTV.gr",
+    "name": "Open TV",
+    "url": "https://liveopen.siliconweb.com/openTvLive/liveopen/chunks.m3u8",
+    "subtitle": "Ενημέρωση & Σειρές",
+    "countryCode": "GR"
+  },
+  {
+    "id": "ANT1.gr",
+    "name": "ANT1",
+    "url": "https://mcdn.antennaplus.gr/live/media0/Ant1/HLS/Ant1.m3u8",
+    "subtitle": "Ειδήσεις, Show & Ελληνικές Σειρές",
+    "countryCode": "GR"
+  },
+  {
+    "id": "AlphaTV.gr",
+    "name": "Alpha TV",
+    "url": "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8",
+    "subtitle": "Ειδήσεις & Ελληνική Μυθοπλασία",
+    "countryCode": "GR"
+  },
+  {
+    "id": "SkaiTV.gr",
+    "name": "SKAI TV",
+    "url": "https://skai-live.siliconweb.com/media/cambria4/index.m3u8",
+    "subtitle": "Ενημέρωση, Reality & Ειδήσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "Action24.gr",
+    "name": "Action 24",
+    "url": "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8",
+    "subtitle": "Ενημέρωση & Πολιτική",
+    "countryCode": "GR"
+  },
+  {
+    "id": "OneChannel.gr",
+    "name": "One Channel",
+    "url": "https://onechannel.siliconweb.com/one/live_abr/playlist_dvr.m3u8",
+    "subtitle": "Ενημέρωση & Ανάλυση",
+    "countryCode": "GR"
+  },
+  {
+    "id": "KontraChannel.gr",
+    "name": "Kontra Channel",
+    "url": "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8",
+    "subtitle": "Πολιτική & Ειδήσεις",
+    "countryCode": "GR"
+  },
+  {
+    "id": "MegaNews.gr",
+    "name": "Mega News 24/7",
+    "url": "https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8",
+    "subtitle": "24ωρη Συνεχής Ενημέρωση",
     "countryCode": "GR"
   },
   {

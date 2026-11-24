@@ -3,12 +3,15 @@ package com.athanasso.hellascyprustvradio.car
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat.MediaItem
 import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.media.MediaBrowserServiceCompat
 
@@ -71,6 +74,14 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
         })
 
         CarAudioPlayer.addListener(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val current = CarAudioPlayer.getCurrentStation()
+        if (current != null) {
+            updateNotification(current, CarAudioPlayer.isPlaying())
+        }
+        return START_STICKY
     }
 
     private fun getAllPlayableStations(): List<CarStation> {
@@ -180,11 +191,21 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
                 if (station != null) {
                     updateNotification(station, false)
                 }
-                stopForeground(false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_DETACH)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(false)
+                }
             }
             CarAudioPlayer.State.STOPPED,
             CarAudioPlayer.State.ERROR -> {
-                stopForeground(true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
             }
         }
     }
@@ -200,10 +221,31 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
             nm.createNotificationChannel(chan)
         }
 
+        val playPauseAction = if (isPlaying) {
+            NotificationCompat.Action.Builder(
+                android.R.drawable.ic_media_pause,
+                "Pause",
+                androidx.media.session.MediaButtonReceiver.buildMediaButtonPendingIntent(
+                    this,
+                    PlaybackStateCompat.ACTION_PAUSE
+                )
+            ).build()
+        } else {
+            NotificationCompat.Action.Builder(
+                android.R.drawable.ic_media_play,
+                "Play",
+                androidx.media.session.MediaButtonReceiver.buildMediaButtonPendingIntent(
+                    this,
+                    PlaybackStateCompat.ACTION_PLAY
+                )
+            ).build()
+        }
+
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(station.name)
-            .setContentText(station.subtitle)
+            .setContentText(station.subtitle.ifEmpty { "Live Stream" })
             .setSmallIcon(android.R.drawable.ic_media_play)
+            .addAction(playPauseAction)
             .setStyle(
                 androidx.media.app.NotificationCompat.MediaStyle()
                     .setMediaSession(mediaSession.sessionToken)
@@ -212,7 +254,11 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
             .setOngoing(isPlaying)
             .build()
 
-        startForeground(NOTIFICATION_ID, notif)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(NOTIFICATION_ID, notif)
+        }
     }
 
     override fun onDestroy() {
