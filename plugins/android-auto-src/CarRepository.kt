@@ -150,7 +150,8 @@ object CarRepository {
                                 url = obj.optString("url"),
                                 subtitle = obj.optString("subtitle", "TV Live Audio"),
                                 countryCode = obj.optString("countryCode", "GR"),
-                                isTvAudio = true
+                                isTvAudio = true,
+                                favicon = obj.optString("favicon").ifEmpty { null }
                             )
                         )
                     }
@@ -182,7 +183,8 @@ object CarRepository {
                                 url = obj.optString("url"),
                                 subtitle = obj.optString("subtitle"),
                                 countryCode = obj.optString("countryCode", "GR"),
-                                isTvAudio = false
+                                isTvAudio = false,
+                                favicon = obj.optString("favicon").ifEmpty { null }
                             )
                         )
                     }

@@ -41,6 +41,7 @@ object CarAudioPlayer {
     private var currentStation: CarStation? = null
     private var currentState: State = State.STOPPED
     private var activeVideoSurface: Surface? = null
+    private var appContext: Context? = null
 
     private val listeners = mutableSetOf<PlaybackStateListener>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -85,6 +86,7 @@ object CarAudioPlayer {
     }
 
     private fun ensureMediaSession(context: Context) {
+        appContext = context.applicationContext
         if (mediaSession != null) return
 
         mediaSession = MediaSessionCompat(context.applicationContext, "GreekTvMediaSession").apply {
@@ -123,13 +125,20 @@ object CarAudioPlayer {
         )
 
         currentStation?.let { st ->
-            mediaSession?.setMetadata(
-                MediaMetadataCompat.Builder()
-                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, st.name)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "Hellas TV & Radio")
-                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, st.subtitle)
-                    .build()
-            )
+            val builder = MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, st.name)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "Hellas TV & Radio")
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, st.subtitle)
+
+            appContext?.let { ctx ->
+                val bmp = CarIconLoader.getBitmap(ctx, st)
+                if (bmp != null) {
+                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bmp)
+                    builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, bmp)
+                }
+            }
+
+            mediaSession?.setMetadata(builder.build())
         }
     }
 
@@ -182,19 +191,11 @@ object CarAudioPlayer {
                     .setWakeMode(C.WAKE_MODE_NETWORK)
                     .build()
 
-                // If TV stream, enable video track for car screen surface rendering; disable for radio
-                if (station.isTvAudio) {
-                    player.trackSelectionParameters = player.trackSelectionParameters
-                        .buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
-                        .build()
-                    activeVideoSurface?.let { player.setVideoSurface(it) }
-                } else {
-                    player.trackSelectionParameters = player.trackSelectionParameters
-                        .buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                        .build()
-                }
+                // Android Auto audio engine: disable video track to optimize CPU & bandwidth
+                player.trackSelectionParameters = player.trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .build()
 
                 player.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {

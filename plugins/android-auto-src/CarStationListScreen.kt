@@ -65,6 +65,7 @@ class CarStationListScreen(
                 val rowBuilder = Row.Builder()
                     .setTitle("$titlePrefix${st.name}")
                     .addText(subtitle.ifEmpty { st.countryCode })
+                    .setImage(CarIconLoader.getIcon(carContext, st) { invalidate() }, Row.IMAGE_TYPE_LARGE)
                     .setOnClickListener {
                         CarAudioPlayer.play(carContext, st)
                         screenManager.push(CarNowPlayingScreen(carContext, st))

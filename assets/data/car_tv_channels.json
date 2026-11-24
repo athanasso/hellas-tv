@@ -4,125 +4,143 @@
     "name": "ERT 1",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT1/default/index.m3u8",
     "subtitle": "Εθνική Δημόσια Τηλεόραση · Ειδήσεις & Ψυχαγωγία",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/UKbCtC1.png"
   },
   {
     "id": "ERTNews.gr",
     "name": "ERT News",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8",
     "subtitle": "24/7 Ειδήσεις & Ενημέρωση",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/HXbsPfB.png"
   },
   {
     "id": "ERTSports1.gr",
     "name": "ERT Sports 1",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports1/default/index.m3u8",
     "subtitle": "Αθλητικά γεγονότα & μεταδόσεις",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/EsczO2H.png"
   },
   {
     "id": "ERTSports2.gr",
     "name": "ERT Sports 2",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTSports2/default/index.m3u8",
     "subtitle": "Αθλητικά γεγονότα & μεταδόσεις",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/EsczO2H.png"
   },
   {
     "id": "ERT2.gr",
     "name": "ERT 2",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT2/default/index.m3u8",
     "subtitle": "Πολιτισμός, Τέχνες & Ντοκιμαντέρ",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/nMHKG3A.png"
   },
   {
     "id": "ERT3.gr",
     "name": "ERT 3",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERT3/default/index.m3u8",
     "subtitle": "Περιφερειακή & Αθλητική Ενημέρωση",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/f2l9bDR.png"
   },
   {
     "id": "ERTWorld.gr",
     "name": "ERT World",
     "url": "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8",
     "subtitle": "Απόδημος Ελληνισμός & Διεθνή",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/f2l9bDR.png"
   },
   {
     "id": "StarChannel.gr",
     "name": "Star Channel",
     "url": "https://livestar.siliconweb.com/media/star4/star4.m3u8",
     "subtitle": "Ψυχαγωγία & Ειδήσεις",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/6NUpxhr.png"
   },
   {
     "id": "OpenTV.gr",
     "name": "Open TV",
     "url": "https://liveopen.siliconweb.com/openTvLive/liveopen/chunks.m3u8",
     "subtitle": "Ενημέρωση & Σειρές",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://opentv-static.siliconweb.com/images/open_192x192.png"
   },
   {
     "id": "ANT1.gr",
     "name": "ANT1",
     "url": "https://mcdn.antennaplus.gr/live/media0/Ant1/HLS/Ant1.m3u8",
     "subtitle": "Ειδήσεις, Show & Ελληνικές Σειρές",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://www.antenna.gr/images/Logo_ANT1_black.png"
   },
   {
     "id": "AlphaTV.gr",
     "name": "Alpha TV",
     "url": "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8",
     "subtitle": "Ειδήσεις & Ελληνική Μυθοπλασία",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/6twzd38.png"
   },
   {
     "id": "SkaiTV.gr",
     "name": "SKAI TV",
     "url": "https://skai-live.siliconweb.com/media/cambria4/index.m3u8",
     "subtitle": "Ενημέρωση, Reality & Ειδήσεις",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://i.imgur.com/mrKRFnf.png"
   },
   {
     "id": "Action24.gr",
     "name": "Action 24",
     "url": "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8",
     "subtitle": "Ενημέρωση & Πολιτική",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://www.action24.gr/wp-content/uploads/2023/01/cropped-action24-favicon-192x192.png"
   },
   {
     "id": "OneChannel.gr",
     "name": "One Channel",
     "url": "https://onechannel.siliconweb.com/one/live_abr/playlist_dvr.m3u8",
     "subtitle": "Ενημέρωση & Ανάλυση",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://onechannel.gr/wp-content/uploads/2023/05/onechannel_logo.png"
   },
   {
     "id": "KontraChannel.gr",
     "name": "Kontra Channel",
     "url": "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8",
     "subtitle": "Πολιτική & Ειδήσεις",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://kontrachannel.gr/images/kontrachannel24.png"
   },
   {
     "id": "MegaNews.gr",
     "name": "Mega News 24/7",
     "url": "https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8",
     "subtitle": "24ωρη Συνεχής Ενημέρωση",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://www.megatv.com/wp-content/themes/megatv/common/imgs/favicon/android-icon-192x192.png"
   },
   {
     "id": "SportFMTV1.gr",
     "name": "SPORT FM TV 1",
     "url": "https://d1uuspfe6udary.cloudfront.net/out/v1/venue-pao/ch1/live/master.m3u8",
     "subtitle": "Ποδόσφαιρο & Αθλητική Ενημέρωση",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://images.ctfassets.net/4jepypi6v8wj/media_1xos3h0/c928134e3557f1776d8b32cffee3e181/1790853550217-SportFM_TV1_logo_1024.jpg"
   },
   {
     "id": "SportFMTV2.gr",
     "name": "SPORT FM TV 2",
     "url": "https://d1uuspfe6udary.cloudfront.net/out/v1/venue-pao/ch2/live/master.m3u8",
     "subtitle": "Μπάσκετ & EuroLeague",
-    "countryCode": "GR"
+    "countryCode": "GR",
+    "favicon": "https://images.ctfassets.net/4jepypi6v8wj/media_1r5k8b1/196361a19759c906aac64c43142fc8b4/1790853579296-SportFM_TV2_logo_1024.jpg"
   }
 ]

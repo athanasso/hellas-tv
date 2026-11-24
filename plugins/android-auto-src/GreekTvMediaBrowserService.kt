@@ -241,7 +241,8 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
             ).build()
         }
 
-        val notif = NotificationCompat.Builder(this, CHANNEL_ID)
+        val bmp = CarIconLoader.getBitmap(this, station)
+        val notifBuilder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(station.name)
             .setContentText(station.subtitle.ifEmpty { "Live Stream" })
             .setSmallIcon(android.R.drawable.ic_media_play)
@@ -252,7 +253,12 @@ class GreekTvMediaBrowserService : MediaBrowserServiceCompat(), CarAudioPlayer.P
                     .setShowActionsInCompactView(0)
             )
             .setOngoing(isPlaying)
-            .build()
+
+        if (bmp != null) {
+            notifBuilder.setLargeIcon(bmp)
+        }
+
+        val notif = notifBuilder.build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
