@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
   Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { ActiveGreekChannel, GreekChannel } from '@/lib/api';
@@ -35,6 +36,8 @@ export function ChannelGrid({
   emptyMessage,
 }: Props) {
   const { t, translateCategory } = useLanguage();
+  const { width } = useWindowDimensions();
+  const numColumns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(initialCategory);
 
@@ -116,9 +119,10 @@ export function ChannelGrid({
       </View>
 
       <FlatList
+        key={`grid-${numColumns}`}
         data={filtered}
         keyExtractor={(item) => item.id}
-        numColumns={2}
+        numColumns={numColumns}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         refreshControl={
